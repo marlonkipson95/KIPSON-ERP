@@ -168,10 +168,16 @@ export const StockManager: React.FC<StockManagerProps> = ({
   const filteredProducts = useMemo(() => {
     return products
       .filter((p) => {
+        const prodId = (p.id || '').toLowerCase();
+        const prodIdNum = (p.idProduto || '').toLowerCase();
+        const term = searchTerm.toLowerCase();
         const matchesSearch =
-          p.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          p.descricao.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          p.ncm.includes(searchTerm);
+          prodId.includes(term) ||
+          prodIdNum.includes(term) ||
+          p.sku.toLowerCase().includes(term) ||
+          p.descricao.toLowerCase().includes(term) ||
+          p.ncm.includes(searchTerm) ||
+          (p.codigoBarras ? p.codigoBarras.includes(searchTerm) : false);
 
         if (!matchesSearch) return false;
 
@@ -449,6 +455,10 @@ export const StockManager: React.FC<StockManagerProps> = ({
                           )}
                         </div>
                         <div className="font-mono text-[11px] text-slate-500 flex items-center space-x-2 mt-0.5">
+                          <span className="px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold">
+                            ID: #{prod.idProduto || prod.id || prod.sku}
+                          </span>
+                          <span>•</span>
                           <span>SKU: {prod.sku}</span>
                           {prod.supplierName && (
                             <>

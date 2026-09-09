@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { ProdutoOutput, Sale, StockMovement, Customer, Supplier } from '../types';
 import { storageService } from '../services/storageService';
 import { formatCurrencyBRL, formatPercent } from '../utils/calculator';
@@ -19,12 +19,25 @@ import {
 interface ReportsManagerProps {
   products: ProdutoOutput[];
   onNavigateToProduct?: (sku: string) => void;
+  initialTab?: 'IDLE_STOCK' | 'SALES' | 'INVENTORY' | 'MOVEMENTS';
 }
 
-export const ReportsManager: React.FC<ReportsManagerProps> = ({ products, onNavigateToProduct }) => {
-  const [activeReportTab, setActiveReportTab] = useState<'IDLE_STOCK' | 'SALES' | 'INVENTORY' | 'MOVEMENTS'>('IDLE_STOCK');
+export const ReportsManager: React.FC<ReportsManagerProps> = ({
+  products,
+  onNavigateToProduct,
+  initialTab,
+}) => {
+  const [activeReportTab, setActiveReportTab] = useState<'IDLE_STOCK' | 'SALES' | 'INVENTORY' | 'MOVEMENTS'>(
+    initialTab || 'IDLE_STOCK'
+  );
   const [idleDaysThreshold, setIdleDaysThreshold] = useState<number>(30);
   const [searchTerm, setSearchTerm] = useState('');
+
+  useEffect(() => {
+    if (initialTab) {
+      setActiveReportTab(initialTab);
+    }
+  }, [initialTab]);
 
   const sales: Sale[] = useMemo(() => storageService.loadSales(), []);
   const movements: StockMovement[] = useMemo(() => storageService.loadStockMovements(), []);
@@ -64,8 +77,8 @@ export const ReportsManager: React.FC<ReportsManagerProps> = ({ products, onNavi
   const totalFaturamentoParado = idleStockReport.reduce((acc, p) => acc + p.idlePotentialRevenue, 0);
 
   // 2. Relatório de Vendas Consolidado
-  const totalSalesRevenue = sales.reduce((acc, s) => acc + s.valorTotal, 0);
-  const totalSalesProfit = sales.reduce((acc, s) => acc + s.lucroTotal, 0);
+  const totalSalesRevenue = sales.reduce((acc, s) => acc + (s.valorTotal || 0), 0);
+  const totalSalesProfit = sales.reduce((acc, s) => acc + (s.lucroTotal || 0), 0);
 
   // 3. Relatório de Inventário Total
   const totalInventoryCost = products.reduce(
@@ -94,10 +107,10 @@ export const ReportsManager: React.FC<ReportsManagerProps> = ({ products, onNavi
         </div>
 
         {/* Abas do Módulo de Relatórios */}
-        <div className="flex items-center space-x-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+        <div className="flex items-center space-x-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl overflow-x-auto max-w-full">
           <button
             onClick={() => setActiveReportTab('IDLE_STOCK')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
               activeReportTab === 'IDLE_STOCK'
                 ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
@@ -107,7 +120,7 @@ export const ReportsManager: React.FC<ReportsManagerProps> = ({ products, onNavi
           </button>
           <button
             onClick={() => setActiveReportTab('SALES')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
               activeReportTab === 'SALES'
                 ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
@@ -117,7 +130,7 @@ export const ReportsManager: React.FC<ReportsManagerProps> = ({ products, onNavi
           </button>
           <button
             onClick={() => setActiveReportTab('INVENTORY')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
               activeReportTab === 'INVENTORY'
                 ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
@@ -127,7 +140,7 @@ export const ReportsManager: React.FC<ReportsManagerProps> = ({ products, onNavi
           </button>
           <button
             onClick={() => setActiveReportTab('MOVEMENTS')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
               activeReportTab === 'MOVEMENTS'
                 ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
@@ -290,8 +303,10 @@ export const ReportsManager: React.FC<ReportsManagerProps> = ({ products, onNavi
                   sales.map((s) => (
                     <tr key={s.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                       <td className="py-2.5 px-3 font-bold font-mono">#{s.numero}</td>
-                      <td className="py-2.5 px-3 text-slate-500 font-mono">{s.dataHora.slice(0, 16).replace('T', ' ')}</td>
-                      <td className="py-2.5 px-3 font-semibold">{s.clienteNome}</td>
+                      <td className="py-2.5 px-3 text-slate-500 font-mono">
+                        {s.dataHora ? s.dataHora.slice(0, 16).replace('T', ' ') : '-'}
+                      </td>
+                      <td className="py-2.5 px-3 font-semibold">{s.clienteNome || 'Consumidor Final'}</td>
                       <td className="py-2.5 px-3">
                         {s.convertedFromQuotationId ? (
                           <span className="px-1.5 py-0.5 rounded bg-purple-100 text-purple-700 font-mono text-[10px]">
@@ -301,11 +316,11 @@ export const ReportsManager: React.FC<ReportsManagerProps> = ({ products, onNavi
                           <span className="text-slate-400 text-[10px]">Direta PDV</span>
                         )}
                       </td>
-                      <td className="py-2.5 px-3 text-center font-bold">{s.itens.length}</td>
-                      <td className="py-2.5 px-3 text-right font-mono">{formatCurrencyBRL(s.subtotal)}</td>
-                      <td className="py-2.5 px-3 text-right font-mono text-amber-600">{formatCurrencyBRL(s.totalTributos)}</td>
-                      <td className="py-2.5 px-3 text-right font-black font-mono text-slate-900 dark:text-white">{formatCurrencyBRL(s.valorTotal)}</td>
-                      <td className="py-2.5 px-3 text-right font-black font-mono text-emerald-600">{formatCurrencyBRL(s.lucroTotal)}</td>
+                      <td className="py-2.5 px-3 text-center font-bold">{(s.itens || []).length}</td>
+                      <td className="py-2.5 px-3 text-right font-mono">{formatCurrencyBRL(s.subtotal || 0)}</td>
+                      <td className="py-2.5 px-3 text-right font-mono text-amber-600">{formatCurrencyBRL(s.totalTributos || 0)}</td>
+                      <td className="py-2.5 px-3 text-right font-black font-mono text-slate-900 dark:text-white">{formatCurrencyBRL(s.valorTotal || 0)}</td>
+                      <td className="py-2.5 px-3 text-right font-black font-mono text-emerald-600">{formatCurrencyBRL(s.lucroTotal || 0)}</td>
                     </tr>
                   ))
                 )}
@@ -332,7 +347,7 @@ export const ReportsManager: React.FC<ReportsManagerProps> = ({ products, onNavi
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-800 text-slate-500 uppercase font-semibold">
                 <tr>
-                  <th className="py-2.5 px-3">SKU</th>
+                  <th className="py-2.5 px-3">SKU / ID</th>
                   <th className="py-2.5 px-3">Descrição</th>
                   <th className="py-2.5 px-3">NCM</th>
                   <th className="py-2.5 px-3 text-center">Físico</th>
@@ -348,7 +363,10 @@ export const ReportsManager: React.FC<ReportsManagerProps> = ({ products, onNavi
                   const fatTotal = p.quantidade_estoque * p.precificacao.preco_venda_final;
                   return (
                     <tr key={p.sku} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                      <td className="py-2.5 px-3 font-mono font-bold">{p.sku}</td>
+                      <td className="py-2.5 px-3 font-mono">
+                        <div className="font-bold text-slate-900 dark:text-white">{p.sku}</div>
+                        <div className="text-[10px] text-slate-400">ID: #{p.idProduto || p.id || p.sku}</div>
+                      </td>
                       <td className="py-2.5 px-3 font-semibold">{p.descricao}</td>
                       <td className="py-2.5 px-3 font-mono text-slate-500">{p.ncm}</td>
                       <td className="py-2.5 px-3 text-center font-bold font-mono">{p.quantidade_estoque} un</td>

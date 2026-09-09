@@ -32,12 +32,14 @@ import {
   Copy,
   Check,
   Percent,
+  User,
 } from 'lucide-react';
+import { Customer } from '../types';
 
 interface SalesManagerProps {
   products: ProdutoOutput[];
   onStockUpdated: () => void;
-  onNavigateToStock: () => void;
+  onNavigateToStock?: () => void;
 }
 
 export const SalesManager: React.FC<SalesManagerProps> = ({
@@ -49,7 +51,22 @@ export const SalesManager: React.FC<SalesManagerProps> = ({
   const [viewMode, setViewMode] = useState<'NOVA_VENDA' | 'HISTORICO'>('NOVA_VENDA');
 
   // Vendas salvas
-  const [sales, setSales] = useState<Sale[]>(() => storageService.loadSales());
+  const [sales, setSales] = useState<Sale[]>(() => {
+    try {
+      return storageService.loadSales();
+    } catch {
+      return [];
+    }
+  });
+
+  // Clientes disponíveis para seleção rápida
+  const [customers] = useState<Customer[]>(() => {
+    try {
+      return storageService.loadCustomers();
+    } catch {
+      return [];
+    }
+  });
 
   // Estado da Venda em Andamento
   const [cartItems, setCartItems] = useState<SaleItem[]>([]);
@@ -78,16 +95,22 @@ export const SalesManager: React.FC<SalesManagerProps> = ({
     setTimeout(() => setFeedback(null), 3500);
   };
 
-  // Produtos filtrados para adicionar ao carrinho
+  // Produtos filtrados para adicionar ao carrinho (por ID, SKU, Nome, NCM ou Código de Barras)
   const filteredProducts = useMemo(() => {
-    if (!searchProductTerm.trim()) return products.slice(0, 10);
-    const term = searchProductTerm.toLowerCase();
-    return products.filter(
-      (p) =>
+    if (!searchProductTerm.trim()) return products.slice(0, 15);
+    const term = searchProductTerm.toLowerCase().trim();
+    return products.filter((p) => {
+      const prodId = (p.id || '').toLowerCase();
+      const prodIdNum = (p.idProduto || '').toLowerCase();
+      return (
+        prodId.includes(term) ||
+        prodIdNum.includes(term) ||
         p.descricao.toLowerCase().includes(term) ||
         p.sku.toLowerCase().includes(term) ||
-        (p.ncm && p.ncm.includes(term))
-    );
+        (p.ncm && p.ncm.includes(term)) ||
+        (p.codigoBarras && p.codigoBarras.includes(term))
+      );
+    });
   }, [products, searchProductTerm]);
 
   // Cálculos do Carrinho
@@ -492,7 +515,7 @@ export const SalesManager: React.FC<SalesManagerProps> = ({
                   type="text"
                   value={searchProductTerm}
                   onChange={(e) => setSearchProductTerm(e.target.value)}
-                  placeholder="Digite nome, SKU ou NCM do produto..."
+                  placeholder="Buscar por ID (#0001), Nome, SKU ou NCM do produto..."
                   className="w-full pl-9 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
@@ -506,6 +529,7 @@ export const SalesManager: React.FC<SalesManagerProps> = ({
                 ) : (
                   filteredProducts.map((p) => {
                     const inStock = p.quantidade_estoque > 0;
+                    const displayId = p.idProduto || p.id || p.sku;
                     return (
                       <div
                         key={p.sku}
@@ -516,6 +540,10 @@ export const SalesManager: React.FC<SalesManagerProps> = ({
                             {p.descricao}
                           </div>
                           <div className="text-[11px] text-slate-400 flex items-center space-x-2 mt-0.5">
+                            <span className="font-mono px-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold">
+                              #{displayId}
+                            </span>
+                            <span>•</span>
                             <span className="font-mono">SKU: {p.sku}</span>
                             <span>•</span>
                             <span
@@ -570,9 +598,33 @@ export const SalesManager: React.FC<SalesManagerProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Nome do Cliente
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      Nome do Cliente
+                    </label>
+                    {customers && customers.length > 0 && (
+                      <select
+                        onChange={(e) => {
+                          const selected = customers.find((c) => c.nomeRazaoSocial === e.target.value);
+                          if (selected) {
+                            setClienteNome(selected.nomeRazaoSocial);
+                            if (selected.cpfCnpj) setClienteCpfCnpj(selected.cpfCnpj);
+                          }
+                        }}
+                        className="text-[10px] bg-transparent text-emerald-600 dark:text-emerald-400 font-bold cursor-pointer hover:underline"
+                        defaultValue=""
+                      >
+                        <option value="" disabled>
+                          Selecionar cliente cadastrado...
+                        </option>
+                        {customers.map((c) => (
+                          <option key={c.id} value={c.nomeRazaoSocial} className="text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900">
+                            {c.nomeRazaoSocial} {c.cpfCnpj ? `(${c.cpfCnpj})` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
                   <input
                     type="text"
                     value={clienteNome}
@@ -599,7 +651,7 @@ export const SalesManager: React.FC<SalesManagerProps> = ({
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Forma de Pagamento
                 </label>
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
                   {(
                     [
                       { id: 'PIX', label: 'PIX', icon: QrCode },
@@ -607,7 +659,7 @@ export const SalesManager: React.FC<SalesManagerProps> = ({
                       { id: 'CARTAO_CREDITO', label: 'Crédito', icon: CreditCard },
                       { id: 'DINHEIRO', label: 'Dinheiro', icon: DollarSign },
                       { id: 'BOLETO', label: 'Boleto', icon: FileText },
-                      { id: 'PRAZO', label: 'A Prazo', icon: Clock },
+                      { id: 'A_PRAZO', label: 'A Prazo', icon: Clock },
                     ] as const
                   ).map((m) => {
                     const Icon = m.icon;
@@ -779,7 +831,7 @@ export const SalesManager: React.FC<SalesManagerProps> = ({
             <div className="text-xs text-slate-500">
               Faturamento Acumulado:{' '}
               <strong className="text-slate-900 dark:text-white">
-                {formatCurrencyBRL(sales.reduce((acc, s) => acc + s.valorTotal, 0))}
+                {formatCurrencyBRL(sales.reduce((acc, s) => acc + (s.valorTotal || 0), 0))}
               </strong>
             </div>
           </div>
@@ -823,11 +875,11 @@ export const SalesManager: React.FC<SalesManagerProps> = ({
                         )}
                       </td>
                       <td className="py-3 px-4 text-slate-500 font-mono text-xs">
-                        {sale.dataHora.slice(0, 16).replace('T', ' ')}
+                        {sale.dataHora ? sale.dataHora.slice(0, 16).replace('T', ' ') : '-'}
                       </td>
                       <td className="py-3 px-4">
                         <div className="font-semibold text-slate-900 dark:text-white">
-                          {sale.clienteNome}
+                          {sale.clienteNome || 'Consumidor Final'}
                         </div>
                         {sale.clienteCpfCnpj && (
                           <div className="text-[10px] text-slate-400 font-mono">
@@ -837,17 +889,17 @@ export const SalesManager: React.FC<SalesManagerProps> = ({
                       </td>
                       <td className="py-3 px-4">
                         <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                          {sale.formaPagamento}
+                          {sale.formaPagamento || 'PIX'}
                         </span>
                       </td>
                       <td className="py-3 px-4 text-center font-semibold">
-                        {sale.itens.reduce((acc, it) => acc + it.quantidade, 0)} un
+                        {(sale.itens || []).reduce((acc, it) => acc + (it.quantidade || 0), 0)} un
                       </td>
                       <td className="py-3 px-4 text-right font-black text-slate-900 dark:text-white">
-                        {formatCurrencyBRL(sale.valorTotal)}
+                        {formatCurrencyBRL(sale.valorTotal || 0)}
                       </td>
                       <td className="py-3 px-4 text-right text-emerald-600 dark:text-emerald-400 font-medium">
-                        {formatCurrencyBRL(sale.totalTributos)}
+                        {formatCurrencyBRL(sale.totalTributos || 0)}
                       </td>
                       <td className="py-3 px-4 text-center">
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
@@ -1005,13 +1057,15 @@ export const SalesManager: React.FC<SalesManagerProps> = ({
                   <div className="font-bold mt-1">CUPOM DE VENDA / NOTINHA</div>
                   <div className="text-[10px]">Venda Nº: {selectedSaleToPrint.numero}</div>
                   <div className="text-[9px] text-slate-500">
-                    {selectedSaleToPrint.dataHora.replace('T', ' ').slice(0, 19)}
+                    {selectedSaleToPrint.dataHora
+                      ? selectedSaleToPrint.dataHora.replace('T', ' ').slice(0, 19)
+                      : '-'}
                   </div>
                 </div>
 
                 {/* Dados do Cliente */}
                 <div className="border-b border-dashed border-slate-400 pb-1 text-[10px]">
-                  <div>Consumidor: {selectedSaleToPrint.clienteNome}</div>
+                  <div>Consumidor: {selectedSaleToPrint.clienteNome || 'Consumidor Final'}</div>
                   {selectedSaleToPrint.clienteCpfCnpj && (
                     <div>CPF/CNPJ: {selectedSaleToPrint.clienteCpfCnpj}</div>
                   )}
@@ -1023,16 +1077,16 @@ export const SalesManager: React.FC<SalesManagerProps> = ({
                     <span>ITEM / DESCRIÇÃO</span>
                     <span>TOTAL</span>
                   </div>
-                  {selectedSaleToPrint.itens.map((it, idx) => (
-                    <div key={it.id}>
+                  {(selectedSaleToPrint.itens || []).map((it, idx) => (
+                    <div key={it.id || idx}>
                       <div className="font-semibold truncate">
                         {idx + 1}. {it.descricao}
                       </div>
                       <div className="flex justify-between text-[10px] text-slate-600">
                         <span>
-                          {it.quantidade} un x {formatCurrencyBRL(it.precoUnitario)}
+                          {it.quantidade} un x {formatCurrencyBRL(it.precoUnitario || 0)}
                         </span>
-                        <span className="font-bold text-slate-900">{formatCurrencyBRL(it.subtotal)}</span>
+                        <span className="font-bold text-slate-900">{formatCurrencyBRL(it.subtotal || 0)}</span>
                       </div>
                     </div>
                   ))}
@@ -1043,16 +1097,16 @@ export const SalesManager: React.FC<SalesManagerProps> = ({
                   <div className="flex justify-between">
                     <span>Qtd Total de Itens:</span>
                     <span className="font-bold">
-                      {selectedSaleToPrint.itens.reduce((acc, it) => acc + it.quantidade, 0)}
+                      {(selectedSaleToPrint.itens || []).reduce((acc, it) => acc + (it.quantidade || 0), 0)}
                     </span>
                   </div>
                   <div className="flex justify-between font-bold text-xs">
                     <span>TOTAL R$:</span>
-                    <span>{formatCurrencyBRL(selectedSaleToPrint.valorTotal)}</span>
+                    <span>{formatCurrencyBRL(selectedSaleToPrint.valorTotal || 0)}</span>
                   </div>
                   <div className="flex justify-between text-[10px] text-slate-600">
                     <span>Forma de Pagamento:</span>
-                    <span>{selectedSaleToPrint.formaPagamento}</span>
+                    <span>{selectedSaleToPrint.formaPagamento || 'PIX'}</span>
                   </div>
                 </div>
 
@@ -1061,15 +1115,15 @@ export const SalesManager: React.FC<SalesManagerProps> = ({
                   <div className="font-bold">INFORMAÇÃO TRIBUTÁRIA (EC 132/23):</div>
                   <div className="flex justify-between">
                     <span>CBS Estimada:</span>
-                    <span>{formatCurrencyBRL(selectedSaleToPrint.totalCbs)}</span>
+                    <span>{formatCurrencyBRL(selectedSaleToPrint.totalCbs || 0)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>IBS Estimado:</span>
-                    <span>{formatCurrencyBRL(selectedSaleToPrint.totalIbs)}</span>
+                    <span>{formatCurrencyBRL(selectedSaleToPrint.totalIbs || 0)}</span>
                   </div>
                   <div className="flex justify-between font-semibold text-slate-800">
                     <span>Total Tributos Reforma:</span>
-                    <span>{formatCurrencyBRL(selectedSaleToPrint.totalTributos)}</span>
+                    <span>{formatCurrencyBRL(selectedSaleToPrint.totalTributos || 0)}</span>
                   </div>
                 </div>
 

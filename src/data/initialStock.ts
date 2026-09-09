@@ -2,6 +2,8 @@ import { ProdutoOutput } from '../types';
 
 export const INITIAL_PRODUCTS: ProdutoOutput[] = [
   {
+    id: 'PROD-0001',
+    idProduto: '0001',
     sku: 'NOTE-DELL-G15',
     descricao: 'Notebook Gamer Dell G15 Core i7 16GB SSD 512GB',
     ncm: '8471.30.12',
@@ -33,6 +35,8 @@ export const INITIAL_PRODUCTS: ProdutoOutput[] = [
     },
   },
   {
+    id: 'PROD-0002',
+    idProduto: '0002',
     sku: 'SMART-S24',
     descricao: 'Smartphone Samsung Galaxy S24 256GB 5G',
     ncm: '8517.13.00',
@@ -64,6 +68,8 @@ export const INITIAL_PRODUCTS: ProdutoOutput[] = [
     },
   },
   {
+    id: 'PROD-0003',
+    idProduto: '0003',
     sku: 'ALIM-ARROZ-5KG',
     descricao: 'Arroz Tipo 1 Branco Pacote 5kg - Cesta Básica Nacional',
     ncm: '1006.30.21',
@@ -95,6 +101,8 @@ export const INITIAL_PRODUCTS: ProdutoOutput[] = [
     },
   },
   {
+    id: 'PROD-0004',
+    idProduto: '0004',
     sku: 'BEB-CERV-IPA',
     descricao: 'Cerveja Artesanal IPA 500ml Puro Malte (Imposto Seletivo)',
     ncm: '2203.00.00',

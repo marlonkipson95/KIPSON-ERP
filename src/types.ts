@@ -63,6 +63,7 @@ export interface FiscalCompany {
   regimeTributario: RegimeTributario;
   contribuinteIcms: boolean;
   inscricaoEstadual: string;
+  ie?: string;
   inscricaoMunicipal: string;
   tipoEstabelecimento: 'MATRIZ' | 'FILIAL';
   atividadePrincipal: string;
@@ -85,7 +86,8 @@ export interface TaxAuditLog {
   id: string;
   dataHora: string;
   usuario: string;
-  regraId: string;
+  regraId?: string;
+  ruleId?: string;
   regraNome: string;
   acao: 'CRIACAO' | 'EDICAO' | 'INATIVACAO' | 'ENCERRAMENTO_VIGENCIA' | string;
   valorAnterior?: string;
@@ -107,8 +109,8 @@ export interface TaxRule {
   status: 'ATIVO' | 'INATIVO';
   prioridade: number; // 1 (Mais específica) a 7 (Padrão)
   fonte: TaxSourceType;
-  dataCriacao: string;
-  dataAlteracao: string;
+  dataCriacao?: string;
+  dataAlteracao?: string;
 
   produto: {
     ncm: string;
@@ -235,7 +237,7 @@ export interface TaxRule {
     };
   };
 
-  legislacaoFonte: string;
+  legislacaoFonte?: string;
 }
 
 // Catálogo de NCM
@@ -304,6 +306,7 @@ export interface UfTaxRateEntry {
   vigenciaInicio: string;
   vigenciaFim?: string;
   observacao?: string;
+  observacoes?: string;
 }
 
 // Contexto de Entrada do Motor Central
@@ -417,6 +420,8 @@ export interface VisaoEstoqueConsolidada {
 }
 
 export interface ProdutoOutput {
+  id?: string; // ID único de identificação no banco/sistema
+  idProduto?: string; // Identificador numérico ou código do produto
   sku: string;
   descricao: string;
   ncm: string;
@@ -571,7 +576,7 @@ export interface SimulacaoInput {
 
 // --- ESTRUTURA PARA IMPORTAÇÃO E PARSE DE XML DE NOTA FISCAL (NF-e / NFC-e) ---
 
-export type OrigemTributacaoFiscal = 'XML' | 'PROJECTION' | 'NOT_AVAILABLE';
+export type OrigemTributacaoFiscal = 'XML' | 'PROJECTION' | 'NOT_AVAILABLE' | 'XML_NATIVO' | 'PROJECAO';
 export type BadgeOrigemFiscal = 'DADOS_XML' | 'PROJECAO_PARAMETROS' | 'NAO_IDENTIFICADO';
 
 export interface TributacaoIdentificadaXml {
@@ -580,8 +585,10 @@ export interface TributacaoIdentificadaXml {
   descricaoIdentificacao: string;
   aliquota_cbs_pct: number;
   valor_cbs_estimado: number;
+  valorCbsItem?: number;
   aliquota_ibs_pct: number;
   valor_ibs_estimado: number;
+  valorIbsItem?: number;
   aliquota_ipi_pct: number;
   valor_ipi_estimado: number;
   regime: string;
@@ -628,6 +635,7 @@ export interface NfeItemImportado {
 
 export interface ResumoTributacaoXml {
   origemGeral: BadgeOrigemFiscal;
+  origemDominante?: string;
   badgeLabel: string;
   descricao: string;
   versaoRegras: string;
@@ -640,6 +648,9 @@ export interface ResumoTributacaoXml {
   itensComXmlNativo: number;
   itensComProjecao: number;
   itensNaoIdentificados: number;
+  itensIsentosCesta?: number;
+  itensReduzidos?: number;
+  itensPadrao?: number;
 }
 
 export interface NfeParsedData {

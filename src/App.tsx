@@ -31,6 +31,7 @@ import { BrandsManager } from './components/BrandsManager';
 import { GlobalSearch } from './components/GlobalSearch';
 import { ReportsManager } from './components/ReportsManager';
 import { UsersManager } from './components/UsersManager';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { storageService } from './services/storageService';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AuthScreen } from './components/AuthScreen';
@@ -39,6 +40,7 @@ import { Building2 } from 'lucide-react';
 
 function ERPDashboard() {
   const [activeTab, setActiveTab] = useState<ActiveTabType>('sales');
+  const [reportsInitialTab, setReportsInitialTab] = useState<'IDLE_STOCK' | 'SALES' | 'INVENTORY' | 'MOVEMENTS'>('IDLE_STOCK');
   const [isCertModalOpen, setIsCertModalOpen] = useState(false);
 
   // Catálogo de produtos em estoque com persistência via Storage Service desacoplado
@@ -314,103 +316,113 @@ function ERPDashboard() {
         stockCount={products.length}
         quoteItemCount={currentQuote.itens.length}
         onOpenCertModal={() => setIsCertModalOpen(true)}
+        onNavigateToSalesReport={() => {
+          setReportsInitialTab('SALES');
+          setActiveTab('reports');
+        }}
       />
 
       {/* Conteúdo Principal */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {activeTab === 'dashboard' && (
-          <DashboardView
-            products={products}
-            onNavigate={(tab) => setActiveTab(tab as ActiveTabType)}
-          />
-        )}
+        <ErrorBoundary>
+          {activeTab === 'dashboard' && (
+            <DashboardView
+              products={products}
+              onNavigate={(tab) => setActiveTab(tab as ActiveTabType)}
+            />
+          )}
 
-        {activeTab === 'sales' && (
-          <SalesManager
-            products={products}
-            onStockUpdated={reloadProducts}
-          />
-        )}
+          {activeTab === 'sales' && (
+            <SalesManager
+              products={products}
+              onStockUpdated={reloadProducts}
+              onNavigateToStock={() => setActiveTab('stock')}
+            />
+          )}
 
-        {activeTab === 'quote' && (
-          <OrderQuoteBuilder
-            products={products}
-            quote={currentQuote}
-            onUpdateQuote={handleUpdateQuote}
-            onStockUpdated={reloadProducts}
-            onNavigateToSales={() => setActiveTab('sales')}
-          />
-        )}
+          {activeTab === 'quote' && (
+            <OrderQuoteBuilder
+              products={products}
+              quote={currentQuote}
+              onUpdateQuote={handleUpdateQuote}
+              onStockUpdated={reloadProducts}
+              onNavigateToSales={() => setActiveTab('sales')}
+            />
+          )}
 
-        {activeTab === 'customers' && <CustomersManager />}
+          {activeTab === 'customers' && <CustomersManager />}
 
-        {activeTab === 'suppliers' && <SuppliersManager />}
+          {activeTab === 'suppliers' && <SuppliersManager />}
 
-        {activeTab === 'brands' && <BrandsManager />}
+          {activeTab === 'brands' && <BrandsManager />}
 
-        {activeTab === 'search' && (
-          <GlobalSearch
-            products={products}
-            onSelectProduct={handleEditProduct}
-          />
-        )}
+          {activeTab === 'search' && (
+            <GlobalSearch
+              products={products}
+              onSelectProduct={handleEditProduct}
+            />
+          )}
 
-        {activeTab === 'stock' && (
-          <StockManager
-            products={products}
-            onEditProduct={handleEditProduct}
-            onDeleteProduct={handleDeleteProduct}
-            onUpdateStockQuantity={handleUpdateStockQuantity}
-            onAddToQuote={handleAddToQuote}
-            onAddNewClick={handleAddNewProductClick}
-          />
-        )}
+          {activeTab === 'stock' && (
+            <StockManager
+              products={products}
+              onEditProduct={handleEditProduct}
+              onDeleteProduct={handleDeleteProduct}
+              onUpdateStockQuantity={handleUpdateStockQuantity}
+              onAddToQuote={handleAddToQuote}
+              onAddNewClick={handleAddNewProductClick}
+            />
+          )}
 
-        {activeTab === 'movements' && (
-          <ReportsManager products={products} />
-        )}
+          {activeTab === 'movements' && (
+            <ReportsManager products={products} initialTab="MOVEMENTS" />
+          )}
 
-        {activeTab === 'nfe_manager' && (
-          <NfeManager
-            products={products}
-            onNavigateToStock={(searchSkuOrNfe) => {
-              setActiveTab('stock');
-            }}
-            onNavigateToImport={() => setActiveTab('xml_nfe')}
-            onStockUpdated={reloadProducts}
-          />
-        )}
+          {activeTab === 'nfe_manager' && (
+            <NfeManager
+              products={products}
+              onNavigateToStock={(searchSkuOrNfe) => {
+                setActiveTab('stock');
+              }}
+              onNavigateToImport={() => setActiveTab('xml_nfe')}
+              onStockUpdated={reloadProducts}
+            />
+          )}
 
-        {activeTab === 'xml_nfe' && (
-          <NfeXmlImporter
-            onImportProductsToStock={handleImportProductsFromXml}
-            onSendToSimulator={handleSendFromXmlToSimulator}
-          />
-        )}
+          {activeTab === 'xml_nfe' && (
+            <NfeXmlImporter
+              onImportProductsToStock={handleImportProductsFromXml}
+              onSendToSimulator={handleSendFromXmlToSimulator}
+            />
+          )}
 
-        {activeTab === 'groups' && (
-          <ProductGroupsManager products={products} />
-        )}
+          {activeTab === 'groups' && (
+            <ProductGroupsManager products={products} />
+          )}
 
-        {activeTab === 'simulator' && (
-          <PricingSimulator
-            initialProduct={simulatorProduct}
-            onSaveToStock={handleSaveToStock}
-            onAddToQuote={handleAddToQuote}
-          />
-        )}
+          {activeTab === 'simulator' && (
+            <PricingSimulator
+              initialProduct={simulatorProduct}
+              onSaveToStock={handleSaveToStock}
+              onAddToQuote={handleAddToQuote}
+            />
+          )}
 
-        {activeTab === 'fiscal_rules' && <FiscalRulesManager />}
+          {activeTab === 'fiscal_rules' && <FiscalRulesManager />}
 
-        {activeTab === 'tax_guide' && <TaxReformGuide />}
+          {activeTab === 'tax_guide' && <TaxReformGuide />}
 
-        {activeTab === 'reports' && (
-          <ReportsManager products={products} />
-        )}
+          {activeTab === 'reports' && (
+            <ReportsManager
+              products={products}
+              initialTab={reportsInitialTab}
+            />
+          )}
 
-        {activeTab === 'company_settings' && <FiscalRulesManager />}
+          {activeTab === 'company_settings' && <FiscalRulesManager />}
 
-        {activeTab === 'users' && <UsersManager />}
+          {activeTab === 'users' && <UsersManager />}
+        </ErrorBoundary>
       </main>
 
       {/* Modal de Configuração de Certificado Digital A1 */}

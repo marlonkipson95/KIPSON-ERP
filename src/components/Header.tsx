@@ -55,6 +55,7 @@ interface HeaderProps {
   quoteItemCount: number;
   onOpenCertModal?: () => void;
   onOpenCompanyModal?: () => void;
+  onNavigateToSalesReport?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -64,6 +65,7 @@ export const Header: React.FC<HeaderProps> = ({
   quoteItemCount,
   onOpenCertModal,
   onOpenCompanyModal,
+  onNavigateToSalesReport,
 }) => {
   const { currentUser, logout, isEmailVerified } = useAuth();
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
@@ -187,6 +189,23 @@ export const Header: React.FC<HeaderProps> = ({
                         )}
                       </div>
                       <div className="text-[10px] text-slate-400">Propostas e impressão A4</div>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      if (onNavigateToSalesReport) onNavigateToSalesReport();
+                      else handleSelectTab('reports');
+                      setOpenDropdown(null);
+                    }}
+                    className={`w-full text-left px-3.5 py-2 flex items-center space-x-2 text-xs hover:bg-slate-800 cursor-pointer ${
+                      activeTab === 'reports' ? 'text-emerald-400 font-bold bg-slate-800/50' : 'text-slate-200'
+                    }`}
+                  >
+                    <BarChart3 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                    <div className="flex-1">
+                      <div className="font-medium">Relatórios de Venda</div>
+                      <div className="text-[10px] text-slate-400">Faturamento, lucro e margens</div>
                     </div>
                   </button>
                 </div>
@@ -605,7 +624,7 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Menu Mobile / Gaveta */}
         {mobileMenuOpen && (
-          <div className="xl:hidden border-t border-slate-800 py-3 grid grid-cols-2 gap-2 text-xs animate-in slide-in-from-top-2 duration-200">
+          <div className="xl:hidden border-t border-slate-800 py-3 grid grid-cols-2 gap-2 text-xs max-h-[80vh] overflow-y-auto animate-in slide-in-from-top-2 duration-200">
             <button
               onClick={() => handleSelectTab('dashboard')}
               className={`p-2.5 rounded-lg flex items-center space-x-2 text-left font-medium ${
@@ -623,7 +642,19 @@ export const Header: React.FC<HeaderProps> = ({
               }`}
             >
               <ShoppingCart className="w-4 h-4 text-emerald-400" />
-              <span>Vendas & PDV</span>
+              <span>Nova Venda (PDV)</span>
+            </button>
+
+            <button
+              onClick={() => {
+                if (onNavigateToSalesReport) onNavigateToSalesReport();
+                else handleSelectTab('reports');
+                setMobileMenuOpen(false);
+              }}
+              className="p-2.5 rounded-lg flex items-center space-x-2 text-left font-medium bg-slate-800/60 text-slate-300 hover:text-white"
+            >
+              <BarChart3 className="w-4 h-4 text-emerald-400" />
+              <span>Relat. de Venda</span>
             </button>
 
             <button

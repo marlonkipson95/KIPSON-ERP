@@ -40,17 +40,24 @@ interface SearchResultItem {
 }
 
 interface GlobalSearchProps {
+  products?: ProdutoOutput[];
+  onSelectProduct?: (produto: ProdutoOutput) => void;
   onNavigateToTab?: (tab: any, itemRef?: any) => void;
 }
 
-export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onNavigateToTab }) => {
+export const GlobalSearch: React.FC<GlobalSearchProps> = ({
+  products: passedProducts,
+  onSelectProduct,
+  onNavigateToTab,
+}) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<SearchCategory>('ALL');
 
   // Dados carregados do storage
   const customers = useMemo(() => storageService.loadCustomers(), []);
   const suppliers = useMemo(() => storageService.loadSuppliers(), []);
-  const products = useMemo(() => storageService.loadProducts(), []);
+  const storedProducts = useMemo(() => storageService.loadProducts(), []);
+  const products = passedProducts && passedProducts.length > 0 ? passedProducts : storedProducts;
   const brands = useMemo(() => storageService.loadBrands(), []);
   const groups = useMemo(() => storageService.loadProductGroups(), []);
 
@@ -108,9 +115,12 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onNavigateToTab }) =
       });
     }
 
-    // Produtos (SKU, Descrição, Barras, NCM, CEST)
+    // Produtos (ID, SKU, Descrição, Barras, NCM, CEST)
     if (['ALL', 'PRODUTO', 'SKU', 'CODIGO_BARRAS', 'NCM', 'CEST'].includes(selectedCategory)) {
       products.forEach((p) => {
+        const prodId = (p.id || '').toLowerCase();
+        const prodIdNum = (p.idProduto || '').toLowerCase();
+        const matchesId = prodId.includes(q) || prodIdNum.includes(q);
         const matchesSku = p.sku.toLowerCase().includes(q);
         const matchesDesc = p.descricao.toLowerCase().includes(q);
         const matchesNcm = p.ncm.includes(q);
@@ -118,18 +128,19 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onNavigateToTab }) =
         const matchesBar = p.codigoBarras ? p.codigoBarras.includes(q) : false;
 
         let match = false;
-        if (selectedCategory === 'SKU') match = matchesSku;
+        if (selectedCategory === 'SKU') match = matchesSku || matchesId;
         else if (selectedCategory === 'CODIGO_BARRAS') match = matchesBar;
         else if (selectedCategory === 'NCM') match = matchesNcm;
         else if (selectedCategory === 'CEST') match = matchesCest;
-        else match = matchesSku || matchesDesc || matchesNcm || matchesBar;
+        else match = matchesId || matchesSku || matchesDesc || matchesNcm || matchesBar;
 
         if (match) {
+          const displayId = p.idProduto || p.id || p.sku;
           items.push({
             id: p.sku,
             category: 'Produto',
             title: p.descricao,
-            subtitle: `SKU: ${p.sku} ${p.brandName ? `• Marca: ${p.brandName}` : ''}`,
+            subtitle: `ID: #${displayId} • SKU: ${p.sku} ${p.brandName ? `• Marca: ${p.brandName}` : ''}`,
             codeOrDocument: `NCM: ${p.ncm}`,
             detail: `Estoque: ${p.quantidade_estoque} un • Preço: ${formatCurrencyBRL(p.precificacao.preco_venda_final)}`,
             rawItem: p,
@@ -297,7 +308,9 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onNavigateToTab }) =
                 <div className="flex items-center space-x-2 self-end sm:self-center shrink-0">
                   <button
                     onClick={() => {
-                      if (onNavigateToTab) {
+                      if (item.category === 'Produto' && onSelectProduct) {
+                        onSelectProduct(item.rawItem);
+                      } else if (onNavigateToTab) {
                         if (item.category === 'Cliente') onNavigateToTab('customers');
                         else if (item.category === 'Fornecedor') onNavigateToTab('suppliers');
                         else if (item.category === 'Produto') onNavigateToTab('stock');
