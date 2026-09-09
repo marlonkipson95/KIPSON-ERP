@@ -33,204 +33,6 @@ interface NfeXmlImporterProps {
   onSendToSimulator: (produto: ProdutoOutput) => void;
 }
 
-// XML de demonstração autêntico para testes rápidos
-const SAMPLE_NFE_XML = `<?xml version="1.0" encoding="UTF-8"?>
-<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
-  <NFe>
-    <infNFe Id="NFe35260957896899000185550010000842011002345678" versao="4.00">
-      <ide>
-        <cUF>35</cUF>
-        <cNF>00234567</cNF>
-        <natOp>VENDA DE MERCADORIA ADQUIRIDA DE TERCEIROS</natOp>
-        <mod>55</mod>
-        <serie>1</serie>
-        <nNF>84201</nNF>
-        <dhEmi>2026-09-02T10:30:00-03:00</dhEmi>
-        <tpNF>1</tpNF>
-        <idDest>1</idDest>
-      </ide>
-      <emit>
-        <CNPJ>12345678000199</CNPJ>
-        <xNome>DISTRIBUIDORA DE TECNOLOGIA &amp; ALIMENTOS BRASIL S.A.</xNome>
-        <xFant>TECH &amp; FOOD ATACADISTA</xFant>
-        <enderEmit>
-          <xLgr>Avenida das Industrias</xLgr>
-          <nro>1500</nro>
-          <xBairro>Distrito Industrial</xBairro>
-          <cMun>3550308</cMun>
-          <xMun>Sao Paulo</xMun>
-          <UF>SP</UF>
-          <CEP>04567000</CEP>
-        </enderEmit>
-        <IE>111222333444</IE>
-      </emit>
-      <dest>
-        <CNPJ>00000000000191</CNPJ>
-        <xNome>COMERCIO VAREJISTA DE MERCADORIAS LTDA</xNome>
-        <enderDest>
-          <xLgr>Rua do Comercio</xLgr>
-          <nro>250</nro>
-          <xMun>Campinas</xMun>
-          <UF>SP</UF>
-        </enderDest>
-      </dest>
-      <det nItem="1">
-        <prod>
-          <cProd>NOTE-DELL-15</cProd>
-          <cEAN>7891234567890</cEAN>
-          <xProd>Notebook Dell Inspiron Core i7 16GB 512GB SSD</xProd>
-          <NCM>84713012</NCM>
-          <CFOP>5102</CFOP>
-          <uCom>UN</uCom>
-          <qCom>5.0000</qCom>
-          <vUnCom>3800.00</vUnCom>
-          <vProd>19000.00</vProd>
-          <vFrete>0.00</vFrete>
-          <vDesc>0.00</vDesc>
-        </prod>
-        <imposto>
-          <ICMS>
-            <ICMS00>
-              <orig>0</orig>
-              <CST>00</CST>
-              <modBC>3</modBC>
-              <vBC>19000.00</vBC>
-              <pICMS>18.00</pICMS>
-              <vICMS>3420.00</vICMS>
-            </ICMS00>
-          </ICMS>
-          <PIS>
-            <PISAliq>
-              <CST>01</CST>
-              <vBC>19000.00</vBC>
-              <pPIS>1.65</pPIS>
-              <vPIS>313.50</vPIS>
-            </PISAliq>
-          </PIS>
-          <COFINS>
-            <COFINSAliq>
-              <CST>01</CST>
-              <vBC>19000.00</vBC>
-              <pCOFINS>7.60</pCOFINS>
-              <vCOFINS>1444.00</vCOFINS>
-            </COFINSAliq>
-          </COFINS>
-        </imposto>
-      </det>
-      <det nItem="2">
-        <prod>
-          <cProd>ALIM-ARROZ-5K</cProd>
-          <cEAN>7896543210987</cEAN>
-          <xProd>Arroz Branco Tipo 1 Pacote 5kg Fardo 6x5kg</xProd>
-          <NCM>10063021</NCM>
-          <CFOP>5102</CFOP>
-          <uCom>FD</uCom>
-          <qCom>20.0000</qCom>
-          <vUnCom>135.00</vUnCom>
-          <vProd>2700.00</vProd>
-          <vFrete>0.00</vFrete>
-          <vDesc>0.00</vDesc>
-        </prod>
-        <imposto>
-          <ICMS>
-            <ICMS40>
-              <orig>0</orig>
-              <CST>40</CST>
-              <vICMS>0.00</vICMS>
-            </ICMS40>
-          </ICMS>
-          <PIS>
-            <PISNT>
-              <CST>06</CST>
-              <vPIS>0.00</vPIS>
-            </PISNT>
-          </PIS>
-          <COFINS>
-            <COFINSNT>
-              <CST>06</CST>
-              <vCOFINS>0.00</vCOFINS>
-            </COFINSNT>
-          </COFINS>
-        </imposto>
-      </det>
-      <det nItem="3">
-        <prod>
-          <cProd>BEB-CERV-IPA</cProd>
-          <cEAN>7899876543210</cEAN>
-          <xProd>Cerveja Artesanal Puro Malte IPA 500ml Caixa 12un</xProd>
-          <NCM>22030000</NCM>
-          <CFOP>5102</CFOP>
-          <uCom>CX</uCom>
-          <qCom>15.0000</qCom>
-          <vUnCom>110.00</vUnCom>
-          <vProd>1650.00</vProd>
-          <vFrete>50.00</vFrete>
-          <vDesc>0.00</vDesc>
-        </prod>
-        <imposto>
-          <ICMS>
-            <ICMS00>
-              <orig>0</orig>
-              <CST>00</CST>
-              <modBC>3</modBC>
-              <vBC>1650.00</vBC>
-              <pICMS>25.00</pICMS>
-              <vICMS>412.50</vICMS>
-            </ICMS00>
-          </ICMS>
-          <IPI>
-            <IPITrib>
-              <CST>50</CST>
-              <vBC>1650.00</vBC>
-              <pIPI>10.00</pIPI>
-              <vIPI>165.00</vIPI>
-            </IPITrib>
-          </IPI>
-          <PIS>
-            <PISAliq>
-              <CST>01</CST>
-              <vBC>1650.00</vBC>
-              <pPIS>1.65</pPIS>
-              <vPIS>27.23</vPIS>
-            </PISAliq>
-          </PIS>
-          <COFINS>
-            <COFINSAliq>
-              <CST>01</CST>
-              <vBC>1650.00</vBC>
-              <pCOFINS>7.60</pCOFINS>
-              <vCOFINS>125.40</vCOFINS>
-            </COFINSAliq>
-          </COFINS>
-        </imposto>
-      </det>
-      <total>
-        <ICMSTot>
-          <vBC>20650.00</vBC>
-          <vICMS>3832.50</vICMS>
-          <vICMSDeson>0.00</vICMSDeson>
-          <vFCP>0.00</vFCP>
-          <vBCST>0.00</vBCST>
-          <vST>0.00</vST>
-          <vFCPST>0.00</vFCPST>
-          <vFCPSTRet>0.00</vFCPSTRet>
-          <vProd>23350.00</vProd>
-          <vFrete>50.00</vFrete>
-          <vSeg>0.00</vSeg>
-          <vDesc>0.00</vDesc>
-          <vII>0.00</vII>
-          <vIPI>165.00</vIPI>
-          <vIPIDevol>0.00</vIPIDevol>
-          <vPIS>340.73</vPIS>
-          <vCOFINS>1569.40</vCOFINS>
-          <vOutro>0.00</vOutro>
-          <vNF>23565.00</vNF>
-        </ICMSTot>
-      </total>
-    </infNFe>
-  </NFe>
-</nfeProc>`;
-
 export const NfeXmlImporter: React.FC<NfeXmlImporterProps> = ({
   onImportProductsToStock,
   onSendToSimulator,
@@ -389,10 +191,7 @@ export const NfeXmlImporter: React.FC<NfeXmlImporterProps> = ({
     }
   };
 
-  // Carregar XML de demonstração
-  const handleLoadSample = () => {
-    processXml(SAMPLE_NFE_XML, 'nfe_exemplo_demonstracao_sefaz.xml');
-  };
+
 
   // Limpar
   const handleClear = () => {
@@ -553,16 +352,8 @@ export const NfeXmlImporter: React.FC<NfeXmlImporterProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              id="btn-sample-xml"
-              type="button"
-              onClick={handleLoadSample}
-              className="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold border border-slate-300 dark:border-slate-700 transition-colors"
-            >
-              <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-              <span>Carregar XML de Demonstração</span>
-            </button>
+
+          <div className="flex items-center gap-2">
             {parsedData && (
               <button
                 type="button"

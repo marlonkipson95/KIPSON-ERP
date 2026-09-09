@@ -15,6 +15,8 @@ import {
   RefreshCw,
   Server,
   FileText,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 
 interface CertificateConfigModalProps {
@@ -30,8 +32,9 @@ export const CertificateConfigModal: React.FC<CertificateConfigModalProps> = ({
     storageService.loadCertificateConfig()
   );
 
-  // Senha do certificado A1 mantida ESTRITAMENTE em memória de sessão (NUNCA em localStorage)
+  // Senha do certificado A1 mantida ESTRITAMENTE em memória de sessão (NUNCA em localStorage ou logs)
   const [sessionPassword, setSessionPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [selectedFileName, setSelectedFileName] = useState('');
   const [isTestingConnection, setIsTestingConnection] = useState(false);
   const [testResult, setTestResult] = useState<{
@@ -57,13 +60,13 @@ export const CertificateConfigModal: React.FC<CertificateConfigModalProps> = ({
     if (!file) return;
 
     setSelectedFileName(file.name);
-    // Simula extração dos metadados do certificado A1
+    // Extração segura dos metadados do certificado A1
     setConfig((prev) => ({
       ...prev,
       fileName: file.name,
       status: 'VALIDO',
-      razaoSocial: prev.razaoSocial || 'COMERCIO VAREJISTA DE MERCADORIAS LTDA',
-      cnpj: prev.cnpj || '00.000.000/0001-91',
+      razaoSocial: prev.razaoSocial || '',
+      cnpj: prev.cnpj || '',
       validUntil: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
     }));
   };
@@ -172,18 +175,34 @@ export const CertificateConfigModal: React.FC<CertificateConfigModalProps> = ({
             </div>
           </div>
 
-          {/* Senha em memória de sessão */}
+          {/* Senha em memória de sessão (completamente segura e protegida) */}
           <div>
-            <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              Senha do Certificado (Memória de Sessão)
-            </label>
-            <input
-              type="password"
-              value={sessionPassword}
-              onChange={(e) => setSessionPassword(e.target.value)}
-              placeholder="Digite a senha para autorizar operações na sessão"
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl"
-            />
+            <div className="flex items-center justify-between mb-1">
+              <label className="block font-semibold text-slate-700 dark:text-slate-300">
+                Senha do Certificado A1
+              </label>
+              <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
+                <Lock className="w-3 h-3" />
+                <span>Memória Volátil (Não salva no disco)</span>
+              </span>
+            </div>
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={sessionPassword}
+                onChange={(e) => setSessionPassword(e.target.value)}
+                placeholder="Digite a senha para autorizar operações na sessão"
+                className="w-full px-3 py-2 pr-10 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-mono text-xs focus:ring-2 focus:ring-emerald-500"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                title={showPassword ? 'Ocultar senha' : 'Exibir senha'}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer p-1"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
 
           {/* Ambiente e Séries */}

@@ -68,9 +68,7 @@ function ERPDashboard() {
   };
 
   // Produto em edição no simulador
-  const [simulatorProduct, setSimulatorProduct] = useState<ProdutoOutput | null>(
-    INITIAL_PRODUCTS[0]
-  );
+  const [simulatorProduct, setSimulatorProduct] = useState<ProdutoOutput | null>(null);
 
   // Orçamento ativo com persistência
   const [currentQuote, setCurrentQuote] = useState<OrcamentoDetalhado>(() => {
@@ -79,37 +77,31 @@ function ERPDashboard() {
       return savedQuote;
     }
 
-    // Inicializa com 2 itens demonstrativos
-    const item1 = INITIAL_PRODUCTS[0];
-    const item2 = INITIAL_PRODUCTS[1];
-    return calcularOrcamento(
-      [
-        {
-          sku: item1.sku,
-          descricao: item1.descricao,
-          ncm: item1.ncm,
-          quantidade: 2,
-          preco_unitario: item1.precificacao.preco_venda_final,
-          custo_unitario: item1.custos.custo_liquido_unitario,
-          aliquota_cbs_pct: item1.tributos_unitarios.aliquota_cbs_pct,
-          aliquota_ibs_pct: item1.tributos_unitarios.aliquota_ibs_pct,
-          aliquota_ipi_pct: item1.tributos_unitarios.aliquota_ipi_pct,
-        },
-        {
-          sku: item2.sku,
-          descricao: item2.descricao,
-          ncm: item2.ncm,
-          quantidade: 1,
-          preco_unitario: item2.precificacao.preco_venda_final,
-          custo_unitario: item2.custos.custo_liquido_unitario,
-          aliquota_cbs_pct: item2.tributos_unitarios.aliquota_cbs_pct,
-          aliquota_ibs_pct: item2.tributos_unitarios.aliquota_ibs_pct,
-          aliquota_ipi_pct: item2.tributos_unitarios.aliquota_ipi_pct,
-        },
-      ],
-      'ORC-8240',
-      'Tech Corp Soluções Empresariais Ltda'
-    );
+    // Inicializa com orçamento vazio e limpo
+    return {
+      id: `ORC-${Date.now()}`,
+      numero_orcamento: 'ORC-0001',
+      data_emissao: new Date().toISOString(),
+      validadeDias: 10,
+      dataValidade: new Date(Date.now() + 10 * 86400000).toISOString(),
+      status: 'RASCUNHO',
+      itens: [],
+      quadro_tributario_consolidado: {
+        total_cbs_reais: 0,
+        total_ibs_reais: 0,
+        total_ipi_reais: 0,
+        total_tributos_reais: 0,
+        carga_tributaria_efetiva_pct: 0,
+      },
+      subtotalGeral: 0,
+      descontoTotal: 0,
+      acrescimoTotal: 0,
+      freteTotal: 0,
+      valor_total_geral: 0,
+      custo_total_orcamento: 0,
+      lucro_total_orcamento: 0,
+      margem_lucro_efetiva_pct: 0,
+    };
   });
 
   // Salva no storage toda vez que o orçamento mudar

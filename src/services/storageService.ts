@@ -194,12 +194,61 @@ const STORAGE_KEYS = {
 };
 
 class LocalStorageFiscalAdapter implements FiscalStorageAdapter {
+  constructor() {
+    this.sanitizeLegacyTestData();
+  }
+
+  private sanitizeLegacyTestData(): void {
+    try {
+      // Limpa dados de teste legados caso ainda existam no cache do navegador
+      const prodData = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+      if (prodData && (prodData.includes('NOTE-DELL-G15') || prodData.includes('SMART-S24'))) {
+        localStorage.removeItem(STORAGE_KEYS.PRODUCTS);
+        localStorage.removeItem(STORAGE_KEYS.LEGACY_PRODUCTS);
+      }
+      const custData = localStorage.getItem(STORAGE_KEYS.CUSTOMERS);
+      if (custData && custData.includes('CLI-001')) {
+        localStorage.removeItem(STORAGE_KEYS.CUSTOMERS);
+      }
+      const suppData = localStorage.getItem(STORAGE_KEYS.SUPPLIERS);
+      if (suppData && suppData.includes('FORN-001')) {
+        localStorage.removeItem(STORAGE_KEYS.SUPPLIERS);
+      }
+      const nfeData = localStorage.getItem(STORAGE_KEYS.NFE_DOCUMENTS);
+      if (nfeData && nfeData.includes('35260957896899000185550010000842011002345678')) {
+        localStorage.removeItem(STORAGE_KEYS.NFE_DOCUMENTS);
+      }
+      const quoteData = localStorage.getItem(STORAGE_KEYS.QUOTES_HISTORY);
+      if (quoteData && quoteData.includes('ORC-2026-0001')) {
+        localStorage.removeItem(STORAGE_KEYS.QUOTES_HISTORY);
+      }
+      const brandData = localStorage.getItem(STORAGE_KEYS.BRANDS);
+      if (brandData && brandData.includes('BRD-001')) {
+        localStorage.removeItem(STORAGE_KEYS.BRANDS);
+      }
+      const compData = localStorage.getItem(STORAGE_KEYS.COMPANY_CONFIG);
+      if (compData && compData.includes('DISTRIBUIDORA BRASIL DE MERCADORIAS LTDA')) {
+        localStorage.removeItem(STORAGE_KEYS.COMPANY_CONFIG);
+      }
+      const salesData = localStorage.getItem(STORAGE_KEYS.SALES);
+      if (salesData && salesData.includes('VEND-2026-0001')) {
+        localStorage.removeItem(STORAGE_KEYS.SALES);
+      }
+      const movData = localStorage.getItem(STORAGE_KEYS.STOCK_MOVEMENTS);
+      if (movData && movData.includes('MOV-001')) {
+        localStorage.removeItem(STORAGE_KEYS.STOCK_MOVEMENTS);
+      }
+    } catch {
+      // Ignora erro em ambientes restritos
+    }
+  }
+
   loadProducts(): ProdutoOutput[] {
     try {
       const data = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
       if (data) {
         const parsed = JSON.parse(data);
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (Array.isArray(parsed)) {
           return parsed;
         }
       }
@@ -207,7 +256,7 @@ class LocalStorageFiscalAdapter implements FiscalStorageAdapter {
       const legacyData = localStorage.getItem(STORAGE_KEYS.LEGACY_PRODUCTS);
       if (legacyData) {
         const parsedLegacy = JSON.parse(legacyData);
-        if (Array.isArray(parsedLegacy) && parsedLegacy.length > 0) {
+        if (Array.isArray(parsedLegacy)) {
           this.saveProducts(parsedLegacy);
           return parsedLegacy;
         }
@@ -306,17 +355,10 @@ class LocalStorageFiscalAdapter implements FiscalStorageAdapter {
       const data = localStorage.getItem(STORAGE_KEYS.QUOTES_HISTORY);
       if (data) {
         const parsed = JSON.parse(data);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch (err) {
       console.error('[StorageService] Erro ao carregar histórico de orçamentos:', err);
-    }
-    // Inicializa com dados demonstrativos se vazio
-    if (INITIAL_QUOTES_LIST && INITIAL_QUOTES_LIST.length > 0) {
-      this.saveQuoteToHistory(INITIAL_QUOTES_LIST[0]);
-      if (INITIAL_QUOTES_LIST[1]) this.saveQuoteToHistory(INITIAL_QUOTES_LIST[1]);
-      if (INITIAL_QUOTES_LIST[2]) this.saveQuoteToHistory(INITIAL_QUOTES_LIST[2]);
-      return INITIAL_QUOTES_LIST;
     }
     return [];
   }
@@ -558,13 +600,12 @@ class LocalStorageFiscalAdapter implements FiscalStorageAdapter {
       const data = localStorage.getItem(STORAGE_KEYS.STOCK_MOVEMENTS);
       if (data) {
         const parsed = JSON.parse(data);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch (err) {
       console.error('[StorageService] Erro ao carregar movimentações de estoque:', err);
     }
-    this.saveStockMovementsBatch(INITIAL_STOCK_MOVEMENTS);
-    return INITIAL_STOCK_MOVEMENTS;
+    return [];
   }
 
   loadStockMovementsByProduct(productIdOrSku: string): StockMovement[] {
@@ -616,14 +657,12 @@ class LocalStorageFiscalAdapter implements FiscalStorageAdapter {
       const data = localStorage.getItem(STORAGE_KEYS.NFE_DOCUMENTS);
       if (data) {
         const parsed = JSON.parse(data);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch (err) {
       console.error('[StorageService] Erro ao carregar documentos NF-e:', err);
     }
-    const initial = INITIAL_NFE_DOCUMENTS;
-    localStorage.setItem(STORAGE_KEYS.NFE_DOCUMENTS, JSON.stringify(initial));
-    return initial;
+    return [];
   }
 
   saveNfeDocument(doc: NfeDocumentStored): void {
@@ -692,14 +731,12 @@ class LocalStorageFiscalAdapter implements FiscalStorageAdapter {
       const data = localStorage.getItem(STORAGE_KEYS.SALES);
       if (data) {
         const parsed = JSON.parse(data);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch (err) {
       console.error('[StorageService] Erro ao carregar vendas:', err);
     }
-    const initial = INITIAL_SALES;
-    localStorage.setItem(STORAGE_KEYS.SALES, JSON.stringify(initial));
-    return initial;
+    return [];
   }
 
   saveSale(sale: Sale): void {
@@ -791,13 +828,12 @@ class LocalStorageFiscalAdapter implements FiscalStorageAdapter {
       const data = localStorage.getItem(STORAGE_KEYS.CUSTOMERS);
       if (data) {
         const parsed = JSON.parse(data);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch (err) {
       console.error('[StorageService] Erro ao carregar clientes:', err);
     }
-    this.saveCustomers(INITIAL_CUSTOMERS);
-    return INITIAL_CUSTOMERS;
+    return [];
   }
 
   saveCustomers(customers: Customer[]): void {
@@ -866,13 +902,12 @@ class LocalStorageFiscalAdapter implements FiscalStorageAdapter {
       const data = localStorage.getItem(STORAGE_KEYS.SUPPLIERS);
       if (data) {
         const parsed = JSON.parse(data);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch (err) {
       console.error('[StorageService] Erro ao carregar fornecedores:', err);
     }
-    this.saveSuppliers(INITIAL_SUPPLIERS);
-    return INITIAL_SUPPLIERS;
+    return [];
   }
 
   saveSuppliers(suppliers: Supplier[]): void {
@@ -890,13 +925,12 @@ class LocalStorageFiscalAdapter implements FiscalStorageAdapter {
       const data = localStorage.getItem(STORAGE_KEYS.BRANDS);
       if (data) {
         const parsed = JSON.parse(data);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch (err) {
       console.error('[StorageService] Erro ao carregar marcas:', err);
     }
-    this.saveBrands(INITIAL_BRANDS);
-    return INITIAL_BRANDS;
+    return [];
   }
 
   saveBrands(brands: Brand[]): void {
@@ -935,15 +969,14 @@ class LocalStorageFiscalAdapter implements FiscalStorageAdapter {
       const data = localStorage.getItem(STORAGE_KEYS.USERS);
       if (data) {
         const parsed = JSON.parse(data);
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (Array.isArray(parsed)) {
           return parsed;
         }
       }
     } catch (err) {
       console.error('[StorageService] Erro ao carregar usuários:', err);
     }
-    this.saveUsers(INITIAL_USERS);
-    return INITIAL_USERS;
+    return [];
   }
 
   saveUsers(users: AppUser[]): void {

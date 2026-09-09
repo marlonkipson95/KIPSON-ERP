@@ -11,20 +11,20 @@ import {
 } from '../types';
 
 export const INITIAL_COMPANY_CONFIG: FiscalCompany = {
-  razaoSocial: 'DISTRIBUIDORA BRASIL DE MERCADORIAS LTDA',
-  nomeFantasia: 'DISTRIBUIDORA BRASIL',
-  cnpj: '12.345.678/0001-90',
+  razaoSocial: '',
+  nomeFantasia: '',
+  cnpj: '',
   uf: 'SP',
-  municipio: 'São Paulo',
-  codigoMunicipioIbge: '3550308',
-  crt: '3', // Regime Normal
-  regimeTributario: 'LUCRO_PRESUMIDO',
+  municipio: '',
+  codigoMunicipioIbge: '',
+  crt: '1',
+  regimeTributario: 'SIMPLES_NACIONAL',
   contribuinteIcms: true,
-  inscricaoEstadual: '123.456.789.111',
-  inscricaoMunicipal: '987654-0',
+  inscricaoEstadual: '',
+  inscricaoMunicipal: '',
   tipoEstabelecimento: 'MATRIZ',
-  atividadePrincipal: '46.49-4-01 - Comércio atacadista de produtos de consumo',
-  ambienteFiscal: 'PRODUCAO',
+  atividadePrincipal: '',
+  ambienteFiscal: 'HOMOLOGACAO',
 };
 
 export const INITIAL_TAX_RULES: TaxRule[] = [
