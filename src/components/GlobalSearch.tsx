@@ -142,7 +142,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
             title: p.descricao,
             subtitle: `ID: #${displayId} • SKU: ${p.sku} ${p.brandName ? `• Marca: ${p.brandName}` : ''}`,
             codeOrDocument: `NCM: ${p.ncm}`,
-            detail: `Estoque: ${p.quantidade_estoque} un • Preço: ${formatCurrencyBRL(p.precificacao.preco_venda_final)}`,
+            detail: `Estoque: ${p.quantidade_estoque} un • Preço: ${formatCurrencyBRL(p.precificacao?.preco_venda_final ?? 0)}`,
             rawItem: p,
           });
         }

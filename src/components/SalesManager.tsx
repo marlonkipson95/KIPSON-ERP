@@ -152,8 +152,8 @@ export const SalesManager: React.FC<SalesManagerProps> = ({
       return;
     }
 
-    const precoVenda = product.precificacao.preco_venda_final;
-    const custoUnit = product.custos.custo_liquido_unitario;
+    const precoVenda = product.precificacao?.preco_venda_final ?? 0;
+    const custoUnit = product.custos?.custo_liquido_unitario ?? 0;
     const desc = Math.min(precoVenda * 0.9, Math.max(0, descontoToAdd));
     const precoEfetivo = precoVenda - desc;
     const subtotal = precoEfetivo * qty;
@@ -332,11 +332,11 @@ export const SalesManager: React.FC<SalesManagerProps> = ({
             quantidade_estoque: newQty,
             visao_estoque_consolidada: {
               ...p.visao_estoque_consolidada,
-              valor_total_custo_bruto: newQty * p.custos.preco_compra_bruto,
-              valor_total_custo_liquido: newQty * p.custos.custo_liquido_unitario,
-              faturamento_estimado_total: newQty * p.precificacao.preco_venda_final,
+              valor_total_custo_bruto: newQty * (p.custos?.preco_compra_bruto ?? 0),
+              valor_total_custo_liquido: newQty * (p.custos?.custo_liquido_unitario ?? 0),
+              faturamento_estimado_total: newQty * (p.precificacao?.preco_venda_final ?? 0),
               lucro_total_estimado:
-                newQty * (p.precificacao.margem_reais ?? p.precificacao.lucro_unitario_reais),
+                newQty * (p.precificacao?.margem_reais ?? p.precificacao?.lucro_unitario_reais ?? 0),
             },
           };
 
@@ -565,7 +565,7 @@ export const SalesManager: React.FC<SalesManagerProps> = ({
                         <div className="flex items-center space-x-3">
                           <div className="text-right">
                             <div className="font-black text-slate-900 dark:text-white text-xs sm:text-sm">
-                              {formatCurrencyBRL(p.precificacao.preco_venda_final)}
+                              {formatCurrencyBRL(p.precificacao?.preco_venda_final ?? 0)}
                             </div>
                             <div className="text-[10px] text-slate-400">Preço Venda</div>
                           </div>

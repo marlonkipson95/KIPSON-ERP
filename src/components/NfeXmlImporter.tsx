@@ -508,7 +508,7 @@ export const NfeXmlImporter: React.FC<NfeXmlImporterProps> = ({
       regraNome: `NF-e ${parsedData.numeroNF}`,
       acao: 'ENTRADA_ESTOQUE_NFE',
       motivo: `Entrada de ${produtos.length} item(ns) confirmada para o estoque físico. Custo total apurado: ${formatCurrencyBRL(
-        produtos.reduce((acc, p) => acc + p.custos.custo_liquido_unitario * p.quantidade_estoque, 0)
+        produtos.reduce((acc, p) => acc + (p.custos?.custo_liquido_unitario ?? 0) * (p.quantidade_estoque || 0), 0)
       )}`,
       fonte: 'USUARIO',
       vigencia: nowIso.slice(0, 10),

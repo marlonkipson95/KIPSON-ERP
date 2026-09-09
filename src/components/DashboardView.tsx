@@ -64,17 +64,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ products, onNaviga
   // 3. Métricas de Estoque
   const totalStockUnits = products.reduce((acc, p) => acc + (p.quantidade_estoque || 0), 0);
   const totalInventoryCost = products.reduce(
-    (acc, p) => acc + p.quantidade_estoque * p.custos.custo_liquido_unitario,
+    (acc, p) => acc + (p.quantidade_estoque || 0) * (p.custos?.custo_liquido_unitario || 0),
     0
   );
   const totalPotentialRevenue = products.reduce(
-    (acc, p) => acc + p.quantidade_estoque * p.precificacao.preco_venda_final,
+    (acc, p) => acc + (p.quantidade_estoque || 0) * (p.precificacao?.preco_venda_final || 0),
     0
   );
   const criticalStockProducts = products.filter(
-    (p) => p.quantidade_estoque <= (p.estoqueMinimo ?? 5) && p.quantidade_estoque > 0
+    (p) => (p.quantidade_estoque || 0) <= (p.estoqueMinimo ?? 5) && (p.quantidade_estoque || 0) > 0
   );
-  const zeroStockProducts = products.filter((p) => p.quantidade_estoque === 0);
+  const zeroStockProducts = products.filter((p) => (p.quantidade_estoque || 0) === 0);
 
   // 4. Últimas Vendas
   const recentSales = sales.slice(0, 5);
@@ -396,7 +396,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ products, onNaviga
                       )}
                     </td>
                     <td className="py-2.5 px-3 text-slate-500 font-mono">
-                      {s.dataHora.slice(0, 16).replace('T', ' ')}
+                      {s.dataHora ? s.dataHora.slice(0, 16).replace('T', ' ') : '-'}
                     </td>
                     <td className="py-2.5 px-3 font-semibold text-slate-800 dark:text-slate-200">
                       {s.clienteNome}

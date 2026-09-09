@@ -58,19 +58,19 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         totalEntries: 0,
         lastEntryDate: product.lastNfeDate || null,
         lastSupplier: product.supplierName || product.fornecedorNome || 'Não registrado',
-        lastCost: product.custos.preco_compra_bruto,
-        avgCost: product.custos.custo_liquido_unitario,
-        maxCost: product.custos.preco_compra_bruto,
-        minCost: product.custos.preco_compra_bruto,
+        lastCost: product.custos?.preco_compra_bruto ?? 0,
+        avgCost: product.custos?.custo_liquido_unitario ?? 0,
+        maxCost: product.custos?.preco_compra_bruto ?? 0,
+        minCost: product.custos?.preco_compra_bruto ?? 0,
         lastNfeKey: product.nfeOriginKey || product.ultimaNfeChave,
       };
     }
 
     const costs = entryMovements.map((m) => m.unitCost).filter((c) => c > 0);
-    const maxCost = costs.length > 0 ? Math.max(...costs) : product.custos.preco_compra_bruto;
-    const minCost = costs.length > 0 ? Math.min(...costs) : product.custos.preco_compra_bruto;
+    const maxCost = costs.length > 0 ? Math.max(...costs) : (product.custos?.preco_compra_bruto ?? 0);
+    const minCost = costs.length > 0 ? Math.min(...costs) : (product.custos?.preco_compra_bruto ?? 0);
     const sumCost = costs.reduce((acc, c) => acc + c, 0);
-    const avgCost = costs.length > 0 ? round2(sumCost / costs.length) : product.custos.custo_liquido_unitario;
+    const avgCost = costs.length > 0 ? round2(sumCost / costs.length) : (product.custos?.custo_liquido_unitario ?? 0);
 
     const sortedByDate = [...entryMovements].sort(
       (a, b) => new Date(b.movementDate).getTime() - new Date(a.movementDate).getTime()
@@ -81,7 +81,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
       totalEntries: entryMovements.length,
       lastEntryDate: lastEntry.movementDate,
       lastSupplier: product.supplierName || product.fornecedorNome || (lastEntry.notes?.includes('Fornecedor') ? lastEntry.notes : 'Fornecedor padrão'),
-      lastCost: lastEntry.unitCost || product.custos.preco_compra_bruto,
+      lastCost: lastEntry.unitCost || (product.custos?.preco_compra_bruto ?? 0),
       avgCost,
       maxCost,
       minCost,
@@ -108,8 +108,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
       }
     });
 
-    const avgSalePrice = totalQtySold > 0 ? round2(totalRevenue / totalQtySold) : product.precificacao.preco_venda_final;
-    const avgMarginPct = totalRevenue > 0 ? round2((totalProfit / totalRevenue) * 100) : product.precificacao.margem_lucro_real_pct;
+    const avgSalePrice = totalQtySold > 0 ? round2(totalRevenue / totalQtySold) : (product.precificacao?.preco_venda_final ?? 0);
+    const avgMarginPct = totalRevenue > 0 ? round2((totalProfit / totalRevenue) * 100) : (product.precificacao?.margem_lucro_real_pct ?? 0);
 
     return {
       totalQtySold,
@@ -123,8 +123,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
   // Indicadores de Giro e Dias de Estoque
   const indicators = useMemo(() => {
-    const estoqueAtual = product.quantidade_estoque;
-    const custoUnitario = product.custos.custo_liquido_unitario;
+    const estoqueAtual = product.quantidade_estoque || 0;
+    const custoUnitario = product.custos?.custo_liquido_unitario ?? 0;
     const capitalParado = round2(estoqueAtual * custoUnitario);
 
     // Giro de estoque (Vendas totais / Estoque atual)
@@ -214,10 +214,10 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             <div className="p-3.5 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-800">
               <span className="text-[11px] text-slate-500 block">Preço de Venda</span>
               <div className="text-xl font-bold font-mono text-emerald-600 dark:text-emerald-400 mt-1">
-                {formatCurrencyBRL(product.precificacao.preco_venda_final)}
+                {formatCurrencyBRL(product.precificacao?.preco_venda_final ?? 0)}
               </div>
               <span className="text-[10px] text-slate-400 mt-0.5 inline-block">
-                Margem: {formatPercent(product.precificacao.margem_lucro_real_pct)}
+                Margem: {formatPercent(product.precificacao?.margem_lucro_real_pct ?? 0)}
               </span>
             </div>
 
@@ -227,7 +227,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 {formatCurrencyBRL(indicators.capitalParado)}
               </div>
               <span className="text-[10px] text-slate-400 mt-0.5 inline-block">
-                Custo: {formatCurrencyBRL(product.custos.custo_liquido_unitario)}/un
+                Custo: {formatCurrencyBRL(product.custos?.custo_liquido_unitario ?? 0)}/un
               </span>
             </div>
 

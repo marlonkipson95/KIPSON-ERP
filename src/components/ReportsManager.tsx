@@ -61,8 +61,8 @@ export const ReportsManager: React.FC<ReportsManagerProps> = ({
         ? Math.floor((now - lastDate) / (1000 * 60 * 60 * 24))
         : 60;
 
-      const idleCost = p.quantidade_estoque * p.custos.custo_liquido_unitario;
-      const idlePotentialRevenue = p.quantidade_estoque * p.precificacao.preco_venda_final;
+      const idleCost = (p.quantidade_estoque || 0) * (p.custos?.custo_liquido_unitario || 0);
+      const idlePotentialRevenue = (p.quantidade_estoque || 0) * (p.precificacao?.preco_venda_final || 0);
 
       return {
         ...p,
@@ -70,11 +70,11 @@ export const ReportsManager: React.FC<ReportsManagerProps> = ({
         idleCost,
         idlePotentialRevenue,
       };
-    }).filter((p) => p.daysWithoutMovement >= idleDaysThreshold && p.quantidade_estoque > 0);
+    }).filter((p) => p.daysWithoutMovement >= idleDaysThreshold && (p.quantidade_estoque || 0) > 0);
   }, [products, movements, idleDaysThreshold]);
 
-  const totalCapitalParado = idleStockReport.reduce((acc, p) => acc + p.idleCost, 0);
-  const totalFaturamentoParado = idleStockReport.reduce((acc, p) => acc + p.idlePotentialRevenue, 0);
+  const totalCapitalParado = idleStockReport.reduce((acc, p) => acc + (p.idleCost || 0), 0);
+  const totalFaturamentoParado = idleStockReport.reduce((acc, p) => acc + (p.idlePotentialRevenue || 0), 0);
 
   // 2. Relatório de Vendas Consolidado
   const totalSalesRevenue = sales.reduce((acc, s) => acc + (s.valorTotal || 0), 0);
@@ -82,11 +82,11 @@ export const ReportsManager: React.FC<ReportsManagerProps> = ({
 
   // 3. Relatório de Inventário Total
   const totalInventoryCost = products.reduce(
-    (acc, p) => acc + p.quantidade_estoque * p.custos.custo_liquido_unitario,
+    (acc, p) => acc + (p.quantidade_estoque || 0) * (p.custos?.custo_liquido_unitario || 0),
     0
   );
   const totalInventoryPotential = products.reduce(
-    (acc, p) => acc + p.quantidade_estoque * p.precificacao.preco_venda_final,
+    (acc, p) => acc + (p.quantidade_estoque || 0) * (p.precificacao?.preco_venda_final || 0),
     0
   );
 
@@ -242,13 +242,13 @@ export const ReportsManager: React.FC<ReportsManagerProps> = ({
                           </span>
                         </td>
                         <td className="py-2.5 px-3 text-right font-mono text-slate-600 dark:text-slate-400">
-                          {formatCurrencyBRL(p.custos.custo_liquido_unitario)}
+                          {formatCurrencyBRL(p.custos?.custo_liquido_unitario ?? 0)}
                         </td>
                         <td className="py-2.5 px-3 text-right font-mono font-black text-rose-600 dark:text-rose-400">
                           {formatCurrencyBRL(p.idleCost)}
                         </td>
                         <td className="py-2.5 px-3 text-right font-mono text-emerald-600 font-bold">
-                          {formatCurrencyBRL(p.precificacao.preco_venda_final)}
+                          {formatCurrencyBRL(p.precificacao?.preco_venda_final ?? 0)}
                         </td>
                       </tr>
                     ))
@@ -359,8 +359,10 @@ export const ReportsManager: React.FC<ReportsManagerProps> = ({
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {products.map((p) => {
-                  const custoTotal = p.quantidade_estoque * p.custos.custo_liquido_unitario;
-                  const fatTotal = p.quantidade_estoque * p.precificacao.preco_venda_final;
+                  const custoUnit = p.custos?.custo_liquido_unitario ?? 0;
+                  const precoVenda = p.precificacao?.preco_venda_final ?? 0;
+                  const custoTotal = (p.quantidade_estoque || 0) * custoUnit;
+                  const fatTotal = (p.quantidade_estoque || 0) * precoVenda;
                   return (
                     <tr key={p.sku} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                       <td className="py-2.5 px-3 font-mono">
@@ -370,9 +372,9 @@ export const ReportsManager: React.FC<ReportsManagerProps> = ({
                       <td className="py-2.5 px-3 font-semibold">{p.descricao}</td>
                       <td className="py-2.5 px-3 font-mono text-slate-500">{p.ncm}</td>
                       <td className="py-2.5 px-3 text-center font-bold font-mono">{p.quantidade_estoque} un</td>
-                      <td className="py-2.5 px-3 text-right font-mono">{formatCurrencyBRL(p.custos.custo_liquido_unitario)}</td>
+                      <td className="py-2.5 px-3 text-right font-mono">{formatCurrencyBRL(custoUnit)}</td>
                       <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900 dark:text-white">{formatCurrencyBRL(custoTotal)}</td>
-                      <td className="py-2.5 px-3 text-right font-mono text-emerald-600 font-bold">{formatCurrencyBRL(p.precificacao.preco_venda_final)}</td>
+                      <td className="py-2.5 px-3 text-right font-mono text-emerald-600 font-bold">{formatCurrencyBRL(precoVenda)}</td>
                       <td className="py-2.5 px-3 text-right font-mono font-black text-emerald-600">{formatCurrencyBRL(fatTotal)}</td>
                     </tr>
                   );

@@ -169,11 +169,11 @@ export const NfeManager: React.FC<NfeManagerProps> = ({
             quantidade_estoque: newQty,
             visao_estoque_consolidada: {
               ...p.visao_estoque_consolidada,
-              valor_total_custo_bruto: newQty * p.custos.preco_compra_bruto,
-              valor_total_custo_liquido: newQty * p.custos.custo_liquido_unitario,
-              faturamento_estimado_total: newQty * p.precificacao.preco_venda_final,
+              valor_total_custo_bruto: newQty * (p.custos?.preco_compra_bruto ?? 0),
+              valor_total_custo_liquido: newQty * (p.custos?.custo_liquido_unitario ?? 0),
+              faturamento_estimado_total: newQty * (p.precificacao?.preco_venda_final ?? 0),
               lucro_total_estimado:
-                newQty * (p.precificacao.margem_reais ?? p.precificacao.lucro_unitario_reais),
+                newQty * (p.precificacao?.margem_reais ?? p.precificacao?.lucro_unitario_reais ?? 0),
             },
           };
         }

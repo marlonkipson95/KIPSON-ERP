@@ -159,10 +159,10 @@ function ERPDashboard() {
     const updated = products.map((p) => {
       if (p.sku !== sku) return p;
       const qtd = Math.max(0, newQtd);
-      const custoBrutoTotal = round2(qtd * p.custos.preco_compra_bruto);
-      const custoLiquidoTotal = round2(qtd * p.custos.custo_liquido_unitario);
-      const faturamentoTotal = round2(qtd * p.precificacao.preco_venda_final);
-      const lucroTotal = round2(qtd * p.precificacao.lucro_unitario_reais);
+      const custoBrutoTotal = round2(qtd * (p.custos?.preco_compra_bruto ?? 0));
+      const custoLiquidoTotal = round2(qtd * (p.custos?.custo_liquido_unitario ?? 0));
+      const faturamentoTotal = round2(qtd * (p.precificacao?.preco_venda_final ?? 0));
+      const lucroTotal = round2(qtd * (p.precificacao?.lucro_unitario_reais ?? 0));
 
       const pUpdated = {
         ...p,
@@ -287,10 +287,10 @@ function ERPDashboard() {
           ...novo,
           quantidade_estoque: combinedQtd,
           visao_estoque_consolidada: {
-            valor_total_custo_bruto: round2(combinedQtd * novo.custos.preco_compra_bruto),
-            valor_total_custo_liquido: round2(combinedQtd * novo.custos.custo_liquido_unitario),
-            faturamento_estimado_total: round2(combinedQtd * novo.precificacao.preco_venda_final),
-            lucro_total_estimado: round2(combinedQtd * novo.precificacao.lucro_unitario_reais),
+            valor_total_custo_bruto: round2(combinedQtd * (novo.custos?.preco_compra_bruto ?? 0)),
+            valor_total_custo_liquido: round2(combinedQtd * (novo.custos?.custo_liquido_unitario ?? 0)),
+            faturamento_estimado_total: round2(combinedQtd * (novo.precificacao?.preco_venda_final ?? 0)),
+            lucro_total_estimado: round2(combinedQtd * (novo.precificacao?.lucro_unitario_reais ?? 0)),
           },
         };
       } else {

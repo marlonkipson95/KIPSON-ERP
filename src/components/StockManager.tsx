@@ -131,7 +131,7 @@ export const StockManager: React.FC<StockManagerProps> = ({
       consumerFinal: true,
       isContribuinteIcms: false,
       values: {
-        valorOperacao: selectedProductForDiagnosis.precificacao.preco_venda_final,
+        valorOperacao: selectedProductForDiagnosis.precificacao?.preco_venda_final ?? 0,
         quantidade: 1,
       },
     });
@@ -224,10 +224,10 @@ export const StockManager: React.FC<StockManagerProps> = ({
           compare = a.quantidade_estoque - b.quantidade_estoque;
         } else if (sortBy === 'lucro') {
           compare =
-            a.visao_estoque_consolidada.lucro_total_estimado -
-            b.visao_estoque_consolidada.lucro_total_estimado;
+            (a.visao_estoque_consolidada?.lucro_total_estimado ?? 0) -
+            (b.visao_estoque_consolidada?.lucro_total_estimado ?? 0);
         } else if (sortBy === 'preco') {
-          compare = a.precificacao.preco_venda_final - b.precificacao.preco_venda_final;
+          compare = (a.precificacao?.preco_venda_final ?? 0) - (b.precificacao?.preco_venda_final ?? 0);
         }
         return sortOrder === 'desc' ? -compare : compare;
       });
@@ -511,11 +511,11 @@ export const StockManager: React.FC<StockManagerProps> = ({
                       </td>
 
                       <td className="py-3 px-3 text-right font-mono text-slate-700 dark:text-slate-300">
-                        {formatCurrencyBRL(prod.custos.custo_liquido_unitario)}
+                        {formatCurrencyBRL(prod.custos?.custo_liquido_unitario ?? 0)}
                       </td>
 
                       <td className="py-3 px-3 text-right font-mono font-bold text-slate-900 dark:text-white">
-                        {formatCurrencyBRL(prod.precificacao.preco_venda_final)}
+                        {formatCurrencyBRL(prod.precificacao?.preco_venda_final ?? 0)}
                       </td>
 
                       <td className="py-3 px-3 text-center">
@@ -529,22 +529,22 @@ export const StockManager: React.FC<StockManagerProps> = ({
                           }`}
                         >
                           {aliqTotal.toFixed(1)}% (
-                          {formatCurrencyBRL(prod.tributos_unitarios.total_impostos_reais)})
+                          {formatCurrencyBRL(prod.tributos_unitarios?.total_impostos_reais ?? 0)})
                         </span>
                       </td>
 
                       <td className="py-3 px-3 text-right font-mono">
                         <div className="font-bold text-emerald-600 dark:text-emerald-400">
-                          {formatCurrencyBRL(prod.precificacao.lucro_unitario_reais)}
+                          {formatCurrencyBRL(prod.precificacao?.lucro_unitario_reais ?? 0)}
                         </div>
                         <div className="text-[10px] text-slate-500">
-                          {formatPercent(prod.precificacao.margem_lucro_real_pct)}
+                          {formatPercent(prod.precificacao?.margem_lucro_real_pct ?? 0)}
                         </div>
                       </td>
 
                       <td className="py-3 px-3 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400">
                         {formatCurrencyBRL(
-                          prod.visao_estoque_consolidada.lucro_total_estimado
+                          prod.visao_estoque_consolidada?.lucro_total_estimado ?? 0
                         )}
                       </td>
 
