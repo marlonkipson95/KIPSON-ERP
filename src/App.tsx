@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   ProdutoOutput,
   OrcamentoDetalhado,
@@ -46,8 +46,23 @@ function ERPDashboard() {
     return storageService.loadProducts();
   });
 
+  // Ao montar ou autenticar sessão, sincroniza os produtos do PostgreSQL Neon associados ao UID do usuário
+  useEffect(() => {
+    let isMounted = true;
+    storageService.loadProductsAsync().then((remoteProducts) => {
+      if (isMounted && remoteProducts && remoteProducts.length > 0) {
+        setProducts(remoteProducts);
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   const reloadProducts = () => {
-    setProducts(storageService.loadProducts());
+    storageService.loadProductsAsync().then((remote) => {
+      setProducts(remote);
+    });
   };
 
   // Produto em edição no simulador
@@ -101,7 +116,7 @@ function ERPDashboard() {
     storageService.saveActiveQuote(newQuote);
   };
 
-  // Salvar alterações de estoque no Storage Service
+  // Salvar alterações de estoque no Storage Service e no Neon
   const persistProducts = (newProducts: ProdutoOutput[]) => {
     setProducts(newProducts);
     storageService.saveProducts(newProducts);
@@ -118,6 +133,8 @@ function ERPDashboard() {
       updated = [produto, ...products];
     }
     persistProducts(updated);
+    // Persiste imediatamente no PostgreSQL Neon associado ao UID autenticado
+    storageService.saveProductToBackend(produto);
   };
 
   // Handler: Editar produto no simulador
@@ -130,10 +147,13 @@ function ERPDashboard() {
   const handleDeleteProduct = (sku: string) => {
     const filtered = products.filter((p) => p.sku !== sku);
     persistProducts(filtered);
+    // Exclui do PostgreSQL Neon associado ao UID autenticado
+    storageService.deleteProductFromBackend(sku);
   };
 
   // Handler: Ajustar quantidade física em estoque
   const handleUpdateStockQuantity = (sku: string, newQtd: number) => {
+    let updatedProduct: ProdutoOutput | null = null;
     const updated = products.map((p) => {
       if (p.sku !== sku) return p;
       const qtd = Math.max(0, newQtd);
@@ -142,7 +162,7 @@ function ERPDashboard() {
       const faturamentoTotal = round2(qtd * p.precificacao.preco_venda_final);
       const lucroTotal = round2(qtd * p.precificacao.lucro_unitario_reais);
 
-      return {
+      const pUpdated = {
         ...p,
         quantidade_estoque: qtd,
         visao_estoque_consolidada: {
@@ -152,8 +172,13 @@ function ERPDashboard() {
           lucro_total_estimado: lucroTotal,
         },
       };
+      updatedProduct = pUpdated;
+      return pUpdated;
     });
     persistProducts(updated);
+    if (updatedProduct) {
+      storageService.saveProductToBackend(updatedProduct);
+    }
   };
 
   // Handler: Adicionar item ao orçamento

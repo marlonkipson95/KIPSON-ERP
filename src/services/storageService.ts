@@ -59,11 +59,15 @@ import {
   DEFAULT_PRINT_CONFIG,
   INITIAL_QUOTES_LIST,
 } from '../data/initialCrmAndErpData';
+import { fetchWithAuth } from './apiClient';
 
 export interface FiscalStorageAdapter {
   // Gestão de Produtos do Estoque
   loadProducts(): ProdutoOutput[];
   saveProducts(products: ProdutoOutput[]): void;
+  loadProductsAsync(): Promise<ProdutoOutput[]>;
+  saveProductToBackend(product: ProdutoOutput): Promise<boolean>;
+  deleteProductFromBackend(sku: string): Promise<boolean>;
 
   // Gestão de Orçamento Ativo
   loadActiveQuote(): OrcamentoDetalhado | null;
@@ -218,6 +222,59 @@ class LocalStorageFiscalAdapter implements FiscalStorageAdapter {
       localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
     } catch (err) {
       console.error('[StorageService] Erro ao salvar produtos no localStorage:', err);
+    }
+  }
+
+  /**
+   * Consulta os produtos do PostgreSQL Neon via API autenticada.
+   * Se o backend estiver conectado e responder com sucesso, atualiza o cache local
+   * e retorna os dados oficiais da nuvem.
+   */
+  async loadProductsAsync(): Promise<ProdutoOutput[]> {
+    try {
+      const response = await fetchWithAuth('/api/products');
+      if (response.ok) {
+        const json = await response.json();
+        if (json.success && Array.isArray(json.data)) {
+          // Atualiza cache local com a fonte oficial do Neon
+          this.saveProducts(json.data);
+          return json.data;
+        }
+      }
+    } catch (err) {
+      console.warn('[StorageService] Conexão remota /api/products indisponível, usando cache local:', err);
+    }
+    return this.loadProducts();
+  }
+
+  /**
+   * Persiste produto diretamente no PostgreSQL Neon associado ao Firebase UID autenticado.
+   */
+  async saveProductToBackend(product: ProdutoOutput): Promise<boolean> {
+    try {
+      const response = await fetchWithAuth('/api/products', {
+        method: 'POST',
+        body: JSON.stringify(product),
+      });
+      return response.ok;
+    } catch (err) {
+      console.error('[StorageService] Erro ao persistir produto no backend Neon:', err);
+      return false;
+    }
+  }
+
+  /**
+   * Remove produto do PostgreSQL Neon assegurando que pertence ao Firebase UID autenticado.
+   */
+  async deleteProductFromBackend(sku: string): Promise<boolean> {
+    try {
+      const response = await fetchWithAuth(`/api/products/${encodeURIComponent(sku)}`, {
+        method: 'DELETE',
+      });
+      return response.ok;
+    } catch (err) {
+      console.error('[StorageService] Erro ao excluir produto no backend Neon:', err);
+      return false;
     }
   }
 

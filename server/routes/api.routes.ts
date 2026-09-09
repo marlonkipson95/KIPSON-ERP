@@ -1,5 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 
+import { productsRouter } from './products.routes';
+
 export const apiRouter = Router();
 
 // Endpoint de verificação de integridade da API
@@ -11,6 +13,9 @@ apiRouter.get('/health', (_req: Request, res: Response) => {
     timestamp: new Date().toISOString(),
   });
 });
+
+// Rotas de Produtos isoladas por Firebase UID
+apiRouter.use('/products', productsRouter);
 
 // Middleware para capturar rotas /api não encontradas
 apiRouter.use((_req: Request, res: Response) => {
