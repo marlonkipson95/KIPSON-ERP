@@ -1,0 +1,128 @@
+import { ProdutoOutput } from '../types';
+
+export const INITIAL_PRODUCTS: ProdutoOutput[] = [
+  {
+    sku: 'NOTE-DELL-G15',
+    descricao: 'Notebook Gamer Dell G15 Core i7 16GB SSD 512GB',
+    ncm: '8471.30.12',
+    quantidade_estoque: 15,
+    custos: {
+      preco_compra_bruto: 4200.0,
+      custo_liquido_unitario: 4200.0,
+    },
+    tributos_unitarios: {
+      aliquota_cbs_pct: 8.8,
+      valor_cbs_reais: 580.8,
+      aliquota_ibs_pct: 17.7,
+      valor_ibs_reais: 1168.2,
+      aliquota_ipi_pct: 0.0,
+      valor_ipi_reais: 0.0,
+      total_impostos_reais: 1749.0,
+    },
+    precificacao: {
+      modo_utilizado: 'MARGEM_ALVO',
+      preco_venda_final: 6600.0,
+      lucro_unitario_reais: 651.0,
+      margem_lucro_real_pct: 9.86,
+    },
+    visao_estoque_consolidada: {
+      valor_total_custo_bruto: 63000.0,
+      valor_total_custo_liquido: 63000.0,
+      faturamento_estimado_total: 99000.0,
+      lucro_total_estimado: 9765.0,
+    },
+  },
+  {
+    sku: 'SMART-S24',
+    descricao: 'Smartphone Samsung Galaxy S24 256GB 5G',
+    ncm: '8517.13.00',
+    quantidade_estoque: 28,
+    custos: {
+      preco_compra_bruto: 3100.0,
+      custo_liquido_unitario: 3100.0,
+    },
+    tributos_unitarios: {
+      aliquota_cbs_pct: 8.8,
+      valor_cbs_reais: 431.2,
+      aliquota_ibs_pct: 17.7,
+      valor_ibs_reais: 867.3,
+      aliquota_ipi_pct: 0.0,
+      valor_ipi_reais: 0.0,
+      total_impostos_reais: 1298.5,
+    },
+    precificacao: {
+      modo_utilizado: 'MARGEM_ALVO',
+      preco_venda_final: 4900.0,
+      lucro_unitario_reais: 501.5,
+      margem_lucro_real_pct: 10.23,
+    },
+    visao_estoque_consolidada: {
+      valor_total_custo_bruto: 86800.0,
+      valor_total_custo_liquido: 86800.0,
+      faturamento_estimado_total: 137200.0,
+      lucro_total_estimado: 14042.0,
+    },
+  },
+  {
+    sku: 'ALIM-ARROZ-5KG',
+    descricao: 'Arroz Tipo 1 Branco Pacote 5kg - Cesta Básica Nacional',
+    ncm: '1006.30.21',
+    quantidade_estoque: 140,
+    custos: {
+      preco_compra_bruto: 22.5,
+      custo_liquido_unitario: 22.5,
+    },
+    tributos_unitarios: {
+      aliquota_cbs_pct: 0.0,
+      valor_cbs_reais: 0.0,
+      aliquota_ibs_pct: 0.0,
+      valor_ibs_reais: 0.0,
+      aliquota_ipi_pct: 0.0,
+      valor_ipi_reais: 0.0,
+      total_impostos_reais: 0.0,
+    },
+    precificacao: {
+      modo_utilizado: 'PRECO_FIXO',
+      preco_venda_final: 28.9,
+      lucro_unitario_reais: 6.4,
+      margem_lucro_real_pct: 22.15,
+    },
+    visao_estoque_consolidada: {
+      valor_total_custo_bruto: 3150.0,
+      valor_total_custo_liquido: 3150.0,
+      faturamento_estimado_total: 4046.0,
+      lucro_total_estimado: 896.0,
+    },
+  },
+  {
+    sku: 'BEB-CERV-IPA',
+    descricao: 'Cerveja Artesanal IPA 500ml Puro Malte (Imposto Seletivo)',
+    ncm: '2203.00.00',
+    quantidade_estoque: 80,
+    custos: {
+      preco_compra_bruto: 9.8,
+      custo_liquido_unitario: 9.8,
+    },
+    tributos_unitarios: {
+      aliquota_cbs_pct: 8.8,
+      valor_cbs_reais: 1.63,
+      aliquota_ibs_pct: 17.7,
+      valor_ibs_reais: 3.27,
+      aliquota_ipi_pct: 10.0,
+      valor_ipi_reais: 1.85,
+      total_impostos_reais: 6.75,
+    },
+    precificacao: {
+      modo_utilizado: 'MARGEM_ALVO',
+      preco_venda_final: 18.5,
+      lucro_unitario_reais: 1.95,
+      margem_lucro_real_pct: 10.54,
+    },
+    visao_estoque_consolidada: {
+      valor_total_custo_bruto: 784.0,
+      valor_total_custo_liquido: 784.0,
+      faturamento_estimado_total: 1480.0,
+      lucro_total_estimado: 156.0,
+    },
+  },
+];

@@ -1,0 +1,6 @@
+{
+  "name": "KIPSON ERP 1.0",
+  "description": "Gestão Comercial e Fiscal Inteligente — Vendas, PDV, Estoque, Orçamentos, Clientes, Fornecedores, NF-e e Motor Fiscal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

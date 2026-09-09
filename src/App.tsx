@@ -1,0 +1,449 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useState, useMemo } from 'react';
+import {
+  ProdutoOutput,
+  OrcamentoDetalhado,
+} from './types';
+import { INITIAL_PRODUCTS } from './data/initialStock';
+import {
+  calcularOrcamento,
+  round2,
+} from './utils/calculator';
+import { Header, ActiveTabType } from './components/Header';
+import { PricingSimulator } from './components/PricingSimulator';
+import { StockManager } from './components/StockManager';
+import { OrderQuoteBuilder } from './components/OrderQuoteBuilder';
+import { TaxReformGuide } from './components/TaxReformGuide';
+import { NfeXmlImporter } from './components/NfeXmlImporter';
+import { FiscalRulesManager } from './components/FiscalRulesManager';
+import { SalesManager } from './components/SalesManager';
+import { NfeManager } from './components/NfeManager';
+import { ProductGroupsManager } from './components/ProductGroupsManager';
+import { CertificateConfigModal } from './components/CertificateConfigModal';
+import { DashboardView } from './components/DashboardView';
+import { CustomersManager } from './components/CustomersManager';
+import { SuppliersManager } from './components/SuppliersManager';
+import { BrandsManager } from './components/BrandsManager';
+import { GlobalSearch } from './components/GlobalSearch';
+import { ReportsManager } from './components/ReportsManager';
+import { UsersManager } from './components/UsersManager';
+import { storageService } from './services/storageService';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthScreen } from './components/AuthScreen';
+import { EmailVerificationNotice } from './components/EmailVerificationNotice';
+import { Building2 } from 'lucide-react';
+
+function ERPDashboard() {
+  const [activeTab, setActiveTab] = useState<ActiveTabType>('sales');
+  const [isCertModalOpen, setIsCertModalOpen] = useState(false);
+
+  // Catálogo de produtos em estoque com persistência via Storage Service desacoplado
+  const [products, setProducts] = useState<ProdutoOutput[]>(() => {
+    return storageService.loadProducts();
+  });
+
+  const reloadProducts = () => {
+    setProducts(storageService.loadProducts());
+  };
+
+  // Produto em edição no simulador
+  const [simulatorProduct, setSimulatorProduct] = useState<ProdutoOutput | null>(
+    INITIAL_PRODUCTS[0]
+  );
+
+  // Orçamento ativo com persistência
+  const [currentQuote, setCurrentQuote] = useState<OrcamentoDetalhado>(() => {
+    const savedQuote = storageService.loadActiveQuote();
+    if (savedQuote && savedQuote.itens && savedQuote.itens.length > 0) {
+      return savedQuote;
+    }
+
+    // Inicializa com 2 itens demonstrativos
+    const item1 = INITIAL_PRODUCTS[0];
+    const item2 = INITIAL_PRODUCTS[1];
+    return calcularOrcamento(
+      [
+        {
+          sku: item1.sku,
+          descricao: item1.descricao,
+          ncm: item1.ncm,
+          quantidade: 2,
+          preco_unitario: item1.precificacao.preco_venda_final,
+          custo_unitario: item1.custos.custo_liquido_unitario,
+          aliquota_cbs_pct: item1.tributos_unitarios.aliquota_cbs_pct,
+          aliquota_ibs_pct: item1.tributos_unitarios.aliquota_ibs_pct,
+          aliquota_ipi_pct: item1.tributos_unitarios.aliquota_ipi_pct,
+        },
+        {
+          sku: item2.sku,
+          descricao: item2.descricao,
+          ncm: item2.ncm,
+          quantidade: 1,
+          preco_unitario: item2.precificacao.preco_venda_final,
+          custo_unitario: item2.custos.custo_liquido_unitario,
+          aliquota_cbs_pct: item2.tributos_unitarios.aliquota_cbs_pct,
+          aliquota_ibs_pct: item2.tributos_unitarios.aliquota_ibs_pct,
+          aliquota_ipi_pct: item2.tributos_unitarios.aliquota_ipi_pct,
+        },
+      ],
+      'ORC-8240',
+      'Tech Corp Soluções Empresariais Ltda'
+    );
+  });
+
+  // Salva no storage toda vez que o orçamento mudar
+  const handleUpdateQuote = (newQuote: OrcamentoDetalhado) => {
+    setCurrentQuote(newQuote);
+    storageService.saveActiveQuote(newQuote);
+  };
+
+  // Salvar alterações de estoque no Storage Service
+  const persistProducts = (newProducts: ProdutoOutput[]) => {
+    setProducts(newProducts);
+    storageService.saveProducts(newProducts);
+  };
+
+  // Handler: Salvar ou atualizar produto no estoque a partir do simulador
+  const handleSaveToStock = (produto: ProdutoOutput) => {
+    const existingIndex = products.findIndex((p) => p.sku === produto.sku);
+    let updated: ProdutoOutput[];
+    if (existingIndex >= 0) {
+      updated = [...products];
+      updated[existingIndex] = produto;
+    } else {
+      updated = [produto, ...products];
+    }
+    persistProducts(updated);
+  };
+
+  // Handler: Editar produto no simulador
+  const handleEditProduct = (produto: ProdutoOutput) => {
+    setSimulatorProduct(produto);
+    setActiveTab('simulator');
+  };
+
+  // Handler: Deletar produto
+  const handleDeleteProduct = (sku: string) => {
+    const filtered = products.filter((p) => p.sku !== sku);
+    persistProducts(filtered);
+  };
+
+  // Handler: Ajustar quantidade física em estoque
+  const handleUpdateStockQuantity = (sku: string, newQtd: number) => {
+    const updated = products.map((p) => {
+      if (p.sku !== sku) return p;
+      const qtd = Math.max(0, newQtd);
+      const custoBrutoTotal = round2(qtd * p.custos.preco_compra_bruto);
+      const custoLiquidoTotal = round2(qtd * p.custos.custo_liquido_unitario);
+      const faturamentoTotal = round2(qtd * p.precificacao.preco_venda_final);
+      const lucroTotal = round2(qtd * p.precificacao.lucro_unitario_reais);
+
+      return {
+        ...p,
+        quantidade_estoque: qtd,
+        visao_estoque_consolidada: {
+          valor_total_custo_bruto: custoBrutoTotal,
+          valor_total_custo_liquido: custoLiquidoTotal,
+          faturamento_estimado_total: faturamentoTotal,
+          lucro_total_estimado: lucroTotal,
+        },
+      };
+    });
+    persistProducts(updated);
+  };
+
+  // Handler: Adicionar item ao orçamento
+  const handleAddToQuote = (produto: ProdutoOutput, quantity: number = 1) => {
+    const existingItemIdx = currentQuote.itens.findIndex(
+      (it) => it.sku === produto.sku
+    );
+
+    let novosItens: any[];
+    if (existingItemIdx >= 0) {
+      novosItens = currentQuote.itens.map((it, idx) => ({
+        sku: it.sku,
+        descricao: it.descricao,
+        ncm: it.ncm,
+        quantidade: idx === existingItemIdx ? it.quantidade + quantity : it.quantidade,
+        preco_unitario: it.preco_unitario,
+        custo_unitario: it.custo_unitario,
+        aliquota_cbs_pct: it.aliquota_cbs_pct,
+        aliquota_ibs_pct: it.aliquota_ibs_pct,
+        aliquota_ipi_pct: it.aliquota_ipi_pct,
+      }));
+    } else {
+      novosItens = [
+        ...currentQuote.itens.map((it) => ({
+          sku: it.sku,
+          descricao: it.descricao,
+          ncm: it.ncm,
+          quantidade: it.quantidade,
+          preco_unitario: it.preco_unitario,
+          custo_unitario: it.custo_unitario,
+          aliquota_cbs_pct: it.aliquota_cbs_pct,
+          aliquota_ibs_pct: it.aliquota_ibs_pct,
+          aliquota_ipi_pct: it.aliquota_ipi_pct,
+        })),
+        {
+          sku: produto.sku,
+          descricao: produto.descricao,
+          ncm: produto.ncm,
+          quantidade: quantity,
+          preco_unitario: produto.precificacao.preco_venda_final,
+          custo_unitario: produto.custos.custo_liquido_unitario,
+          aliquota_cbs_pct: produto.tributos_unitarios.aliquota_cbs_pct,
+          aliquota_ibs_pct: produto.tributos_unitarios.aliquota_ibs_pct,
+          aliquota_ipi_pct: produto.tributos_unitarios.aliquota_ipi_pct,
+        },
+      ];
+    }
+
+    const recalculo = calcularOrcamento(
+      novosItens,
+      currentQuote.numero_orcamento,
+      currentQuote.cliente
+    );
+    setCurrentQuote(recalculo);
+  };
+
+  // Handler: Criar novo produto do zero no simulador
+  const handleAddNewProductClick = () => {
+    setSimulatorProduct({
+      sku: `PROD-${Math.floor(100 + Math.random() * 900)}`,
+      descricao: '',
+      ncm: '8471.30.12',
+      quantidade_estoque: 10,
+      custos: {
+        preco_compra_bruto: 100.0,
+        custo_liquido_unitario: 100.0,
+      },
+      tributos_unitarios: {
+        aliquota_cbs_pct: 8.8,
+        valor_cbs_reais: 11.97,
+        aliquota_ibs_pct: 17.7,
+        valor_ibs_reais: 24.07,
+        aliquota_ipi_pct: 0.0,
+        valor_ipi_reais: 0.0,
+        total_impostos_reais: 36.04,
+      },
+      precificacao: {
+        modo_utilizado: 'MARGEM_ALVO',
+        preco_venda_final: 136.0,
+        lucro_unitario_reais: 27.2,
+        margem_lucro_real_pct: 20.0,
+      },
+      visao_estoque_consolidada: {
+        valor_total_custo_bruto: 1000.0,
+        valor_total_custo_liquido: 1000.0,
+        faturamento_estimado_total: 1360.0,
+        lucro_total_estimado: 272.0,
+      },
+    });
+    setActiveTab('simulator');
+  };
+
+  // Handler: Importar múltiplos produtos da Nota Fiscal XML para o Estoque
+  const handleImportProductsFromXml = (novosProdutos: ProdutoOutput[]) => {
+    let updated = [...products];
+
+    novosProdutos.forEach((novo) => {
+      const idx = updated.findIndex((p) => p.sku === novo.sku);
+      if (idx >= 0) {
+        // Se já existe, atualiza e soma a quantidade
+        const existing = updated[idx];
+        const combinedQtd = existing.quantidade_estoque + novo.quantidade_estoque;
+        updated[idx] = {
+          ...novo,
+          quantidade_estoque: combinedQtd,
+          visao_estoque_consolidada: {
+            valor_total_custo_bruto: round2(combinedQtd * novo.custos.preco_compra_bruto),
+            valor_total_custo_liquido: round2(combinedQtd * novo.custos.custo_liquido_unitario),
+            faturamento_estimado_total: round2(combinedQtd * novo.precificacao.preco_venda_final),
+            lucro_total_estimado: round2(combinedQtd * novo.precificacao.lucro_unitario_reais),
+          },
+        };
+      } else {
+        updated = [novo, ...updated];
+      }
+    });
+
+    persistProducts(updated);
+  };
+
+  // Handler: Enviar item da NF-e direto para o Simulador
+  const handleSendFromXmlToSimulator = (produto: ProdutoOutput) => {
+    setSimulatorProduct(produto);
+    setActiveTab('simulator');
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased flex flex-col font-sans">
+      {/* Cabeçalho de Navegação e Status */}
+      <Header
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        stockCount={products.length}
+        quoteItemCount={currentQuote.itens.length}
+        onOpenCertModal={() => setIsCertModalOpen(true)}
+      />
+
+      {/* Conteúdo Principal */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {activeTab === 'dashboard' && (
+          <DashboardView
+            products={products}
+            onNavigate={(tab) => setActiveTab(tab as ActiveTabType)}
+          />
+        )}
+
+        {activeTab === 'sales' && (
+          <SalesManager
+            products={products}
+            onStockUpdated={reloadProducts}
+          />
+        )}
+
+        {activeTab === 'quote' && (
+          <OrderQuoteBuilder
+            products={products}
+            quote={currentQuote}
+            onUpdateQuote={handleUpdateQuote}
+            onStockUpdated={reloadProducts}
+            onNavigateToSales={() => setActiveTab('sales')}
+          />
+        )}
+
+        {activeTab === 'customers' && <CustomersManager />}
+
+        {activeTab === 'suppliers' && <SuppliersManager />}
+
+        {activeTab === 'brands' && <BrandsManager />}
+
+        {activeTab === 'search' && (
+          <GlobalSearch
+            products={products}
+            onSelectProduct={handleEditProduct}
+          />
+        )}
+
+        {activeTab === 'stock' && (
+          <StockManager
+            products={products}
+            onEditProduct={handleEditProduct}
+            onDeleteProduct={handleDeleteProduct}
+            onUpdateStockQuantity={handleUpdateStockQuantity}
+            onAddToQuote={handleAddToQuote}
+            onAddNewClick={handleAddNewProductClick}
+          />
+        )}
+
+        {activeTab === 'movements' && (
+          <ReportsManager products={products} />
+        )}
+
+        {activeTab === 'nfe_manager' && (
+          <NfeManager
+            products={products}
+            onNavigateToStock={(searchSkuOrNfe) => {
+              setActiveTab('stock');
+            }}
+            onNavigateToImport={() => setActiveTab('xml_nfe')}
+            onStockUpdated={reloadProducts}
+          />
+        )}
+
+        {activeTab === 'xml_nfe' && (
+          <NfeXmlImporter
+            onImportProductsToStock={handleImportProductsFromXml}
+            onSendToSimulator={handleSendFromXmlToSimulator}
+          />
+        )}
+
+        {activeTab === 'groups' && (
+          <ProductGroupsManager products={products} />
+        )}
+
+        {activeTab === 'simulator' && (
+          <PricingSimulator
+            initialProduct={simulatorProduct}
+            onSaveToStock={handleSaveToStock}
+            onAddToQuote={handleAddToQuote}
+          />
+        )}
+
+        {activeTab === 'fiscal_rules' && <FiscalRulesManager />}
+
+        {activeTab === 'tax_guide' && <TaxReformGuide />}
+
+        {activeTab === 'reports' && (
+          <ReportsManager products={products} />
+        )}
+
+        {activeTab === 'company_settings' && <FiscalRulesManager />}
+
+        {activeTab === 'users' && <UsersManager />}
+      </main>
+
+      {/* Modal de Configuração de Certificado Digital A1 */}
+      <CertificateConfigModal
+        isOpen={isCertModalOpen}
+        onClose={() => setIsCertModalOpen(false)}
+      />
+
+      {/* Rodapé institucional */}
+      <footer className="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-4 text-center text-xs text-slate-500">
+        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+          <div>
+            Motor Fiscal de Regras de Negócio, Estoque & Orçamentos • IVA Dual (CBS 8,8% + IBS 17,7%) + IPI/IS
+          </div>
+          <div className="text-[11px] text-slate-400">
+            Conformidade total com a Reforma Tributária Nacional (EC 132/23) • Armazenamento Seguro Local
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+function ERPAppContent() {
+  const { currentUser, loading, isEmailVerified } = useAuth();
+
+  // Estado de carregamento do Firebase Auth
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4 text-white">
+        <div className="w-10 h-10 border-3 border-emerald-500/20 border-t-emerald-500 rounded-full animate-spin mb-4" />
+        <div className="flex items-center space-x-2 text-xs font-semibold text-slate-400">
+          <Building2 className="w-4 h-4 text-emerald-400" />
+          <span>Autenticando sessão do ERP...</span>
+        </div>
+      </div>
+    );
+  }
+
+  // Se o usuário não estiver autenticado, exibe a tela de login (Email/Senha ou Google)
+  if (!currentUser) {
+    return <AuthScreen />;
+  }
+
+  // Se o usuário estiver autenticado, mas o e-mail não estiver verificado, bloqueia o acesso
+  // e exige a validação conforme o requisito do Firebase
+  if (!isEmailVerified) {
+    return <EmailVerificationNotice />;
+  }
+
+  // Usuário autenticado e com e-mail verificado: acesso completo liberado
+  return <ERPDashboard />;
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <ERPAppContent />
+    </AuthProvider>
+  );
+}
