@@ -1,6 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 
 import { productsRouter } from './products.routes';
+import { customersRouter } from './customers.routes';
 
 export const apiRouter = Router();
 
@@ -14,8 +15,9 @@ apiRouter.get('/health', (_req: Request, res: Response) => {
   });
 });
 
-// Rotas de Produtos isoladas por Firebase UID
+// Rotas de Produtos e Clientes isoladas por Firebase UID
 apiRouter.use('/products', productsRouter);
+apiRouter.use('/customers', customersRouter);
 
 // Middleware para capturar rotas /api não encontradas
 apiRouter.use((_req: Request, res: Response) => {

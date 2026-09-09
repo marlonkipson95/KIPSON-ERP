@@ -139,6 +139,9 @@ export interface FiscalStorageAdapter {
   // Gestão de Clientes CRM
   loadCustomers(): Customer[];
   saveCustomers(customers: Customer[]): void;
+  loadCustomersAsync(): Promise<Customer[]>;
+  saveCustomerToBackend(customer: Customer): Promise<boolean>;
+  deleteCustomerFromBackend(id: string): Promise<boolean>;
 
   // Gestão de Fornecedores
   loadSuppliers(): Supplier[];
@@ -802,6 +805,57 @@ class LocalStorageFiscalAdapter implements FiscalStorageAdapter {
       localStorage.setItem(STORAGE_KEYS.CUSTOMERS, JSON.stringify(customers));
     } catch (err) {
       console.error('[StorageService] Erro ao salvar clientes:', err);
+    }
+  }
+
+  /**
+   * Consulta os clientes do PostgreSQL Neon via API autenticada.
+   * Se o backend responder com sucesso, atualiza o cache local e retorna os dados da nuvem.
+   */
+  async loadCustomersAsync(): Promise<Customer[]> {
+    try {
+      const response = await fetchWithAuth('/api/customers');
+      if (response.ok) {
+        const json = await response.json();
+        if (json.success && Array.isArray(json.data)) {
+          this.saveCustomers(json.data);
+          return json.data;
+        }
+      }
+    } catch (err) {
+      console.warn('[StorageService] Conexão remota /api/customers indisponível, usando cache local:', err);
+    }
+    return this.loadCustomers();
+  }
+
+  /**
+   * Persiste cliente diretamente no PostgreSQL Neon associado ao Firebase UID autenticado.
+   */
+  async saveCustomerToBackend(customer: Customer): Promise<boolean> {
+    try {
+      const response = await fetchWithAuth('/api/customers', {
+        method: 'POST',
+        body: JSON.stringify(customer),
+      });
+      return response.ok;
+    } catch (err) {
+      console.error('[StorageService] Erro ao persistir cliente no backend Neon:', err);
+      return false;
+    }
+  }
+
+  /**
+   * Remove cliente do PostgreSQL Neon assegurando que pertence ao Firebase UID autenticado.
+   */
+  async deleteCustomerFromBackend(id: string): Promise<boolean> {
+    try {
+      const response = await fetchWithAuth(`/api/customers/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+      return response.ok;
+    } catch (err) {
+      console.error('[StorageService] Erro ao excluir cliente no backend Neon:', err);
+      return false;
     }
   }
 

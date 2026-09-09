@@ -28,6 +28,19 @@ export const CustomersManager: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
 
+  // Sincroniza clientes com o banco PostgreSQL Neon associado ao Firebase UID autenticado
+  useEffect(() => {
+    let isMounted = true;
+    storageService.loadCustomersAsync().then((remoteCustomers) => {
+      if (isMounted && remoteCustomers && remoteCustomers.length > 0) {
+        setCustomers(remoteCustomers);
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   // Form State
   const [tipoPessoa, setTipoPessoa] = useState<'PF' | 'PJ'>('PF');
   const [nomeRazaoSocial, setNomeRazaoSocial] = useState('');
@@ -54,7 +67,9 @@ export const CustomersManager: React.FC = () => {
   const [formError, setFormError] = useState('');
 
   const reloadData = () => {
-    setCustomers(storageService.loadCustomers());
+    storageService.loadCustomersAsync().then((remote) => {
+      setCustomers(remote);
+    });
   };
 
   const handleOpenNew = () => {
@@ -118,6 +133,8 @@ export const CustomersManager: React.FC = () => {
       const updated = customers.filter((c) => c.id !== id);
       storageService.saveCustomers(updated);
       setCustomers(updated);
+      // Remove do PostgreSQL Neon associado ao Firebase UID autenticado
+      storageService.deleteCustomerFromBackend(id);
     }
   };
 
@@ -175,6 +192,9 @@ export const CustomersManager: React.FC = () => {
     storageService.saveCustomers(updatedList);
     setCustomers(updatedList);
     setIsModalOpen(false);
+
+    // Persiste imediatamente no PostgreSQL Neon associado ao Firebase UID autenticado
+    storageService.saveCustomerToBackend(newCustomer);
   };
 
   const filteredCustomers = useMemo(() => {

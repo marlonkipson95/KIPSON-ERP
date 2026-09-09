@@ -239,7 +239,9 @@ export const Header: React.FC<HeaderProps> = ({
 
                   <button
                     onClick={() => handleSelectTab('stock')}
-                    className="w-full text-left px-3.5 py-2 flex items-center space-x-2 text-xs hover:bg-slate-800 cursor-pointer text-slate-200"
+                    className={`w-full text-left px-3.5 py-2 flex items-center space-x-2 text-xs hover:bg-slate-800 cursor-pointer ${
+                      activeTab === 'stock' ? 'text-emerald-400 font-bold bg-slate-800/50' : 'text-slate-200'
+                    }`}
                   >
                     <Package className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
                     <div>
@@ -702,6 +704,46 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <BarChart3 className="w-4 h-4 text-emerald-400" />
               <span>Relatórios</span>
+            </button>
+
+            <button
+              onClick={() => handleSelectTab('simulator')}
+              className={`p-2.5 rounded-lg flex items-center space-x-2 text-left font-medium ${
+                activeTab === 'simulator' ? 'bg-emerald-600 text-white' : 'bg-slate-800/60 text-slate-300'
+              }`}
+            >
+              <Calculator className="w-4 h-4 text-indigo-400" />
+              <span>Simulador Fiscal</span>
+            </button>
+
+            <button
+              onClick={() => handleSelectTab('fiscal_rules')}
+              className={`p-2.5 rounded-lg flex items-center space-x-2 text-left font-medium ${
+                activeTab === 'fiscal_rules' ? 'bg-emerald-600 text-white' : 'bg-slate-800/60 text-slate-300'
+              }`}
+            >
+              <Scale className="w-4 h-4 text-amber-400" />
+              <span>Tributação & Regras</span>
+            </button>
+
+            <button
+              onClick={() => handleSelectTab('company_settings')}
+              className={`p-2.5 rounded-lg flex items-center space-x-2 text-left font-medium ${
+                activeTab === 'company_settings' ? 'bg-emerald-600 text-white' : 'bg-slate-800/60 text-slate-300'
+              }`}
+            >
+              <Settings className="w-4 h-4 text-emerald-400" />
+              <span>Config. Empresa</span>
+            </button>
+
+            <button
+              onClick={() => handleSelectTab('users')}
+              className={`p-2.5 rounded-lg flex items-center space-x-2 text-left font-medium ${
+                activeTab === 'users' ? 'bg-emerald-600 text-white' : 'bg-slate-800/60 text-slate-300'
+              }`}
+            >
+              <UserCheck className="w-4 h-4 text-cyan-400" />
+              <span>Usuários</span>
             </button>
           </div>
         )}
