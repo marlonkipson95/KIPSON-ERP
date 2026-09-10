@@ -1,4 +1,4 @@
-import { NfeParsedData, NfeItemImportado, XmlParseResult, TributacaoIdentificadaXml, BadgeOrigemFiscal } from '../types';
+import { NfeParsedData, NfeItemImportado, XmlParseResult, TributacaoIdentificadaXml, BadgeOrigemFiscal, NfeDocumentStored } from '../types';
 import { formatNcm, normalizeNcm } from '../data/ncms';
 import { round2 } from './calculator';
 import { evaluateItemTax, CURRENT_TAX_VERSION, calculateTaxes } from './taxEngine';
@@ -535,5 +535,75 @@ export function parseNfeXml(xmlString: string): XmlParseResult {
     success: true,
     data: parsedData,
     rawXmlLength: xmlString.length,
+  };
+}
+
+/**
+ * Converte um documento NF-e armazenado em NfeParsedData para consulta, reanálise e entrada
+ */
+export function convertNfeStoredToParsedData(doc: NfeDocumentStored): NfeParsedData {
+  return {
+    chaveAcesso: doc.accessKey,
+    numeroNF: doc.number,
+    serie: doc.series,
+    modelo: doc.model,
+    dataEmissao: doc.issueDate,
+    dataSaidaEntrada: doc.entryDate,
+    naturezaOperacao: doc.operationNature,
+    tipoOperacao: doc.operationType,
+    versaoXml: doc.versionXml || '4.00',
+    ambiente: doc.ambiente,
+    protocolo: doc.protocol,
+    emitente: {
+      cnpjCpf: doc.emitCnpjCpf,
+      razaoSocial: doc.emitRazaoSocial,
+      nomeFantasia: doc.emitNomeFantasia,
+      ie: doc.emitIe,
+      uf: doc.emitUf,
+      municipio: doc.emitMunicipio,
+      endereco: doc.emitEndereco,
+      crt: doc.emitCrt,
+    },
+    destinatario: {
+      cnpjCpf: doc.destCnpjCpf,
+      razaoSocial: doc.destRazaoSocial,
+      ie: doc.destIe,
+      uf: doc.destUf,
+      municipio: doc.destMunicipio,
+      endereco: doc.destEndereco,
+    },
+    transporte: {
+      modalidade: doc.transporteModalidade,
+      transportadoraNome: doc.transportadoraNome,
+      transportadoraCnpj: doc.transportadoraCnpj,
+      placa: doc.transportePlaca,
+      uf: doc.transporteUf,
+      volumes: doc.transporteVolumes,
+      peso: doc.transportePeso,
+    },
+    itens: doc.itens || [],
+    totais: {
+      valorProdutos: doc.valorProdutos || 0,
+      valorNota: doc.valorTotalNfe || 0,
+      valorFrete: doc.valorFrete || 0,
+      valorSeguro: doc.valorSeguro || 0,
+      valorDesconto: doc.valorDesconto || 0,
+      valorOutros: doc.valorOutros || 0,
+      totalII: doc.totalII,
+      totalICMS: doc.totalICMS || 0,
+      totalICMSST: doc.totalICMSST,
+      totalFCP: doc.totalFCP,
+      totalPIS: doc.totalPIS || 0,
+      totalCOFINS: doc.totalCOFINS || 0,
+      totalIPI: doc.totalIPI || 0,
+      totalCBS: doc.totalCBS || 0,
+      totalIBS: doc.totalIBS || 0,
+      totalCreditosRecuperaveis: (doc.totalPIS || 0) + (doc.totalCOFINS || 0) + (doc.totalICMS || 0),
+    },
+    informacoesAdicionais: {
+      infCpl: doc.informacoesComplementares,
+      infAdFisco: doc.observacoes,
+    },
+    rawXml: doc.rawXml,
   };
 }

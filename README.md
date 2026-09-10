@@ -91,8 +91,11 @@ Desenvolvido com o ecossistema mais moderno de desenvolvimento web (**React 19**
 
 ### 5. Gestão de NF-e & Importador XML Inteligente
 - Importador arrastar-e-soltar de arquivos XML de Notas Fiscais Eletrônicas (modelo 55/65).
-- Desmembramento de itens, extração de dados do fornecedor e conferência de impostos destacados.
-- Opção de entrada imediata no estoque com precificação sugerida.
+- **Gestão de Pendências**: Consulta e reabertura de notas fiscais com status *Pendente de Entrada* para conferência antes do lançamento.
+- Desmembramento de itens, extração de dados do fornecedor e conferência de impostos destacados (ICMS, PIS, COFINS, IPI, CBS, IBS).
+- **Entrada Direta e Precificação Automática**: Conversão instantânea das mercadorias da NF-e para produtos físicos com aplicação da margem alvo e projeção da Reforma Tributária.
+- **Cancelamento de Cadastro & Estorno do Estoque**: Permite estornar notas fiscais já cadastradas, debitando automaticamente os itens do estoque físico, gerando movimentação de saída e sincronizando as alterações diretamente no **PostgreSQL Neon**.
+- DANFE simplificada em tela e download do arquivo XML original.
 
 ### 6. Orçamentos e Pedidos Comerciais
 - Elaboração de orçamentos detalhados com validade configurável.
@@ -115,6 +118,12 @@ Desenvolvido com o ecossistema mais moderno de desenvolvimento web (**React 19**
 - Suporte a verificação de e-mail e recuperação de senha.
 - Controle de perfil de acesso por operador/administrador.
 - Isolamento estrito de dados por conta de usuário no banco de dados.
+
+### 10. Banco de Dados PostgreSQL Neon Console Integrado
+- Comunicação direta com a base **Neon Serverless** no projeto `rough-glade-90760159` (Database: `neondb`).
+- Persistência permanente na nuvem para Produtos, Clientes, Movimentações e Documentos NF-e (`nfe_documents`).
+- Suporte total a operações atômicas de inserção (`POST /api/...`), atualização e remoção (`DELETE /api/...`).
+- Endpoint de monitoramento em tempo real: `GET /api/db/status` com latência de conexão, tabelas ativas e contagem de registros.
 
 ---
 

@@ -2,6 +2,8 @@ import { Router, Request, Response, NextFunction } from 'express';
 
 import { productsRouter } from './products.routes';
 import { customersRouter } from './customers.routes';
+import { nfeRouter } from './nfe.routes';
+import { dbStatusRouter } from './dbStatus.routes';
 
 export const apiRouter = Router();
 
@@ -15,9 +17,13 @@ apiRouter.get('/health', (_req: Request, res: Response) => {
   });
 });
 
-// Rotas de Produtos e Clientes isoladas por Firebase UID
+// Endpoint de diagnóstico e monitoramento do PostgreSQL Neon
+apiRouter.use('/db', dbStatusRouter);
+
+// Rotas de Produtos, Clientes e NF-e isoladas por Firebase UID
 apiRouter.use('/products', productsRouter);
 apiRouter.use('/customers', customersRouter);
+apiRouter.use('/nfe', nfeRouter);
 
 // Middleware para capturar rotas /api não encontradas
 apiRouter.use((_req: Request, res: Response) => {

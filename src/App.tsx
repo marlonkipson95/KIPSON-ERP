@@ -7,6 +7,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import {
   ProdutoOutput,
   OrcamentoDetalhado,
+  NfeDocumentStored,
 } from './types';
 import { INITIAL_PRODUCTS } from './data/initialStock';
 import {
@@ -71,6 +72,9 @@ function ERPDashboard() {
 
   // Produto em edição no simulador
   const [simulatorProduct, setSimulatorProduct] = useState<ProdutoOutput | null>(null);
+
+  // NF-e selecionada para conferência/abertura no importador
+  const [nfeToImport, setNfeToImport] = useState<NfeDocumentStored | null>(null);
 
   // Orçamento ativo com persistência
   const [currentQuote, setCurrentQuote] = useState<OrcamentoDetalhado>(() => {
@@ -400,15 +404,22 @@ function ERPDashboard() {
               onNavigateToStock={(searchSkuOrNfe) => {
                 setActiveTab('stock');
               }}
-              onNavigateToImport={() => setActiveTab('xml_nfe')}
+              onNavigateToImport={(nfe) => {
+                setNfeToImport(nfe || null);
+                setActiveTab('xml_nfe');
+              }}
               onStockUpdated={reloadProducts}
             />
           )}
 
           {activeTab === 'xml_nfe' && (
             <NfeXmlImporter
+              initialNfe={nfeToImport}
+              onClearInitialNfe={() => setNfeToImport(null)}
               onImportProductsToStock={handleImportProductsFromXml}
               onSendToSimulator={handleSendFromXmlToSimulator}
+              onNavigateToNfeManager={() => setActiveTab('nfe_manager')}
+              onStockUpdated={reloadProducts}
             />
           )}
 

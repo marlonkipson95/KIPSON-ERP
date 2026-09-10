@@ -124,6 +124,9 @@ export interface FiscalStorageAdapter {
   saveNfeDocument(doc: NfeDocumentStored): void;
   deleteNfeDocument(accessKey: string): void;
   findNfeByAccessKey(accessKey: string): NfeDocumentStored | undefined;
+  loadNfeDocumentsAsync(): Promise<NfeDocumentStored[]>;
+  saveNfeDocumentToBackend(doc: NfeDocumentStored): Promise<boolean>;
+  deleteNfeDocumentFromBackend(accessKey: string): Promise<boolean>;
 
   // Grupos e Subgrupos de Estoque
   loadProductGroups(): ProductGroup[];
@@ -697,6 +700,8 @@ class LocalStorageFiscalAdapter implements FiscalStorageAdapter {
         updated = [doc, ...docs];
       }
       localStorage.setItem(STORAGE_KEYS.NFE_DOCUMENTS, JSON.stringify(updated));
+      // Persiste assincronamente no PostgreSQL Neon
+      this.saveNfeDocumentToBackend(doc);
     } catch (err) {
       console.error('[StorageService] Erro ao salvar documento NF-e:', err);
     }
@@ -707,6 +712,8 @@ class LocalStorageFiscalAdapter implements FiscalStorageAdapter {
       const docs = this.loadNfeDocuments();
       const filtered = docs.filter((d) => d.accessKey !== accessKey && d.id !== accessKey);
       localStorage.setItem(STORAGE_KEYS.NFE_DOCUMENTS, JSON.stringify(filtered));
+      // Remove assincronamente do PostgreSQL Neon
+      this.deleteNfeDocumentFromBackend(accessKey);
     } catch (err) {
       console.error('[StorageService] Erro ao excluir NF-e:', err);
     }
@@ -718,6 +725,57 @@ class LocalStorageFiscalAdapter implements FiscalStorageAdapter {
     return docs.find(
       (d) => d.accessKey === cleanKey || d.accessKey.includes(cleanKey) || d.number === cleanKey
     );
+  }
+
+  /**
+   * Consulta os documentos NF-e armazenados no PostgreSQL Neon via API autenticada
+   */
+  async loadNfeDocumentsAsync(): Promise<NfeDocumentStored[]> {
+    try {
+      const response = await fetchWithAuth('/api/nfe');
+      if (response.ok) {
+        const json = await response.json();
+        if (json.success && Array.isArray(json.data)) {
+          // Atualiza cache local com a fonte oficial do Neon
+          localStorage.setItem(STORAGE_KEYS.NFE_DOCUMENTS, JSON.stringify(json.data));
+          return json.data;
+        }
+      }
+    } catch (err) {
+      console.warn('[StorageService] Conexão remota /api/nfe indisponível, usando cache local:', err);
+    }
+    return this.loadNfeDocuments();
+  }
+
+  /**
+   * Persiste documento NF-e diretamente no PostgreSQL Neon
+   */
+  async saveNfeDocumentToBackend(doc: NfeDocumentStored): Promise<boolean> {
+    try {
+      const response = await fetchWithAuth('/api/nfe', {
+        method: 'POST',
+        body: JSON.stringify(doc),
+      });
+      return response.ok;
+    } catch (err) {
+      console.error('[StorageService] Erro ao persistir NF-e no backend Neon:', err);
+      return false;
+    }
+  }
+
+  /**
+   * Remove documento NF-e do PostgreSQL Neon
+   */
+  async deleteNfeDocumentFromBackend(accessKey: string): Promise<boolean> {
+    try {
+      const response = await fetchWithAuth(`/api/nfe/${encodeURIComponent(accessKey)}`, {
+        method: 'DELETE',
+      });
+      return response.ok;
+    } catch (err) {
+      console.error('[StorageService] Erro ao excluir NF-e no backend Neon:', err);
+      return false;
+    }
   }
 
   // --- GRUPOS E SUBGRUPOS ---

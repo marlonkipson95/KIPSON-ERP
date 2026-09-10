@@ -1,5 +1,5 @@
-import React, { useState, useRef } from 'react';
-import { parseNfeXml } from '../utils/xmlNfeParser';
+import React, { useState, useRef, useEffect } from 'react';
+import { parseNfeXml, convertNfeStoredToParsedData } from '../utils/xmlNfeParser';
 import {
   NfeParsedData,
   NfeItemImportado,
@@ -26,16 +26,28 @@ import {
   HelpCircle,
   FileText,
   ShieldCheck,
+  Undo2,
+  Clock,
+  ArrowLeft,
+  RefreshCw,
 } from 'lucide-react';
 
 interface NfeXmlImporterProps {
+  initialNfe?: NfeDocumentStored | null;
+  onClearInitialNfe?: () => void;
   onImportProductsToStock: (produtos: ProdutoOutput[]) => void;
   onSendToSimulator: (produto: ProdutoOutput) => void;
+  onNavigateToNfeManager?: () => void;
+  onStockUpdated?: () => void;
 }
 
 export const NfeXmlImporter: React.FC<NfeXmlImporterProps> = ({
+  initialNfe,
+  onClearInitialNfe,
   onImportProductsToStock,
   onSendToSimulator,
+  onNavigateToNfeManager,
+  onStockUpdated,
 }) => {
   const [xmlContent, setXmlContent] = useState<string>('');
   const [parsedData, setParsedData] = useState<NfeParsedData | null>(null);
@@ -47,6 +59,43 @@ export const NfeXmlImporter: React.FC<NfeXmlImporterProps> = ({
   const [successImportCount, setSuccessImportCount] = useState<number | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [pendingNfes, setPendingNfes] = useState<NfeDocumentStored[]>(() => {
+    return storageService.loadNfeDocuments().filter((doc) => !doc.estoqueVinculado);
+  });
+
+  const refreshPendingNfes = () => {
+    setPendingNfes(storageService.loadNfeDocuments().filter((doc) => !doc.estoqueVinculado));
+  };
+
+  // Carrega NF-e inicial recebida via navegação externa (ex: NfeManager)
+  useEffect(() => {
+    if (initialNfe) {
+      loadStoredNfe(initialNfe);
+    }
+  }, [initialNfe]);
+
+  // Carrega uma nota fiscal armazenada convertendo-a em parsedData
+  const loadStoredNfe = (nfeDoc: NfeDocumentStored) => {
+    const parsed = convertNfeStoredToParsedData(nfeDoc);
+    setParsedData(parsed);
+    setXmlContent(nfeDoc.rawXml || '');
+    setFileName(`NF-e_${nfeDoc.number || 'sem-numero'}.xml`);
+    setErrorMessage(null);
+    setSelectedItemIndexes(parsed.itens.map((_, idx) => idx));
+
+    if (nfeDoc.estoqueVinculado) {
+      setDuplicateWarning(
+        `Esta NF-e nº ${nfeDoc.number} já foi lançada no estoque em ${
+          nfeDoc.dataVinculoEstoque ? new Date(nfeDoc.dataVinculoEstoque).toLocaleDateString('pt-BR') : 'data anterior'
+        }. Se necessário, utilize o botão "Cancelar Cadastro (Estornar do Estoque)" abaixo para reverter a quantidade.`
+      );
+    } else {
+      setDuplicateWarning(
+        `NF-e nº ${nfeDoc.number} (Pendente de Entrada). Você pode conferir os tributos, ajustar margens e clicar em "Confirmar Entrada no Estoque".`
+      );
+    }
+  };
 
   // Processa texto XML
   const processXml = (content: string, name = 'arquivo.xml') => {
@@ -139,6 +188,7 @@ export const NfeXmlImporter: React.FC<NfeXmlImporterProps> = ({
         dataImportacao: new Date().toISOString(),
       };
       storageService.saveNfeDocument(nfeToStore);
+      refreshPendingNfes();
     } else {
       setParsedData(null);
       setErrorMessage(
@@ -316,8 +366,111 @@ export const NfeXmlImporter: React.FC<NfeXmlImporterProps> = ({
 
     // 5. Atualiza estoque no estado pai
     onImportProductsToStock(produtos);
+    refreshPendingNfes();
     setSuccessImportCount(produtos.length);
     setTimeout(() => setSuccessImportCount(null), 4000);
+  };
+
+  // Cancelar cadastro / Estornar entrada do estoque da NF-e atual
+  const handleCancelStockRegistration = () => {
+    if (!parsedData) return;
+    const existingDoc = storageService.findNfeByAccessKey(parsedData.chaveAcesso);
+    if (!existingDoc || !existingDoc.estoqueVinculado) {
+      alert('Esta nota fiscal não possui entrada confirmada no estoque.');
+      return;
+    }
+
+    const confirmRevert = window.confirm(
+      `Tem certeza que deseja cancelar o cadastro e ESTORNAR a entrada da NF-e nº ${parsedData.numeroNF}?\n\nAs quantidades dos produtos serão debitadas do estoque físico e sincronizadas no PostgreSQL Neon.`
+    );
+    if (!confirmRevert) return;
+
+    const allProducts = storageService.loadProducts();
+    const nowIso = new Date().toISOString();
+    const revertMovements: StockMovement[] = [];
+    const modifiedProducts: ProdutoOutput[] = [];
+
+    const updatedProducts = allProducts.map((p) => {
+      // Verifica se o item pertence a esta NF-e
+      const nfeItem = parsedData.itens.find((it) => it.codigo === p.sku || it.cEAN === p.sku);
+      if (!nfeItem) return p;
+
+      const currentQtd = p.quantidade_estoque || 0;
+      const deductQtd = nfeItem.quantidade;
+      const newQtd = Math.max(0, currentQtd - deductQtd);
+
+      revertMovements.push({
+        id: `ESTORNO-NFE-${parsedData.numeroNF}-${p.sku}-${Date.now()}`,
+        productId: p.sku,
+        productDescription: p.descricao,
+        nfeId: parsedData.chaveAcesso,
+        nfeAccessKey: parsedData.chaveAcesso,
+        nfeNumber: parsedData.numeroNF,
+        nfeSeries: parsedData.serie,
+        itemNumber: nfeItem.itemNumero,
+        quantity: deductQtd,
+        unitCost: nfeItem.custoLiquidoCalculado,
+        totalCost: nfeItem.custoLiquidoCalculado * deductQtd,
+        movementDate: nowIso,
+        movementType: 'AJUSTE_SAIDA',
+        source: 'MANUAL',
+        user: 'Operador de Compras',
+        notes: `Estorno de entrada - Cancelamento de cadastro da NF-e nº ${parsedData.numeroNF} (${deductQtd} un estornadas)`,
+      });
+
+      const updatedP: ProdutoOutput = {
+        ...p,
+        quantidade_estoque: newQtd,
+        tipoOrigemEstoque: newQtd === 0 ? 'AVULSO' : p.tipoOrigemEstoque,
+      };
+      modifiedProducts.push(updatedP);
+      return updatedP;
+    });
+
+    // 1. Salva produtos no storage local e no PostgreSQL Neon
+    storageService.saveProducts(updatedProducts);
+    modifiedProducts.forEach((prod) => {
+      storageService.saveProductToBackend(prod);
+    });
+
+    // 2. Salva movimentações de estorno
+    if (revertMovements.length > 0) {
+      storageService.saveStockMovementsBatch(revertMovements);
+    }
+
+    // 3. Atualiza NF-e armazenada para status de pendente / estornada
+    const updatedDoc: NfeDocumentStored = {
+      ...existingDoc,
+      estoqueVinculado: false,
+      status: 'CANCELADA_OU_ESTORNADA',
+      usuarioConfirmador: undefined,
+      dataConfirmacao: undefined,
+      dataVinculoEstoque: undefined,
+    };
+    storageService.saveNfeDocument(updatedDoc);
+    storageService.saveNfeDocumentToBackend(updatedDoc);
+
+    // 4. Log de auditoria
+    const audit: TaxAuditLog = {
+      id: `LOG-ESTORNO-${Date.now()}`,
+      dataHora: nowIso,
+      usuario: 'Operador de Compras',
+      regraId: parsedData.chaveAcesso,
+      regraNome: `Estorno NF-e ${parsedData.numeroNF}`,
+      acao: 'ESTORNO_ESTOQUE_NFE',
+      motivo: `Cancelamento de cadastro e estorno físico de estoque da NF-e ${parsedData.numeroNF}. ${revertMovements.length} item(ns) debitados do estoque e sincronizados no PostgreSQL Neon.`,
+      fonte: 'USUARIO',
+      vigencia: nowIso.slice(0, 10),
+    };
+    storageService.saveAuditLog(audit);
+
+    // Notifica atualizações de estado
+    if (onStockUpdated) onStockUpdated();
+    refreshPendingNfes();
+    setDuplicateWarning(
+      `Cadastro cancelado com sucesso! A entrada da NF-e nº ${parsedData.numeroNF} foi estornada do estoque e sincronizada no Neon.`
+    );
+    alert(`Entrada da NF-e nº ${parsedData.numeroNF} estornada com sucesso do estoque!`);
   };
 
   // Enviar item específico para o simulador
@@ -443,6 +596,72 @@ export const NfeXmlImporter: React.FC<NfeXmlImporterProps> = ({
                 </ul>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Seção de Notas Fiscais Pendentes de Entrada (quando nenhuma nota estiver aberta) */}
+      {!parsedData && pendingNfes.length > 0 && (
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-amber-200 dark:border-amber-900/60 p-5 shadow-xs space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <Clock className="h-5 w-5 text-amber-500" />
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Notas Fiscais Importadas Pendentes de Entrada ({pendingNfes.length})
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Estas notas já foram importadas mas ainda não tiveram seus produtos lançados no estoque. Clique em "Consultar / Conferir" para reabri-las.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={refreshPendingNfes}
+              className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-amber-600 transition-colors"
+              title="Atualizar lista de pendentes"
+            >
+              <RefreshCw className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+            {pendingNfes.map((doc) => (
+              <div
+                key={doc.accessKey}
+                className="p-3 bg-slate-50/50 dark:bg-slate-800/40 hover:bg-slate-100/60 dark:hover:bg-slate-800/80 transition-colors flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+              >
+                <div className="space-y-1">
+                  <div className="flex items-center space-x-2">
+                    <span className="font-bold text-xs text-slate-900 dark:text-white">
+                      NF-e Nº {doc.number} (Série {doc.series})
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
+                      Pendente de Entrada
+                    </span>
+                  </div>
+                  <div className="text-xs text-slate-600 dark:text-slate-400">
+                    <span className="font-medium text-slate-800 dark:text-slate-200">
+                      {doc.emitNomeFantasia || doc.emitRazaoSocial}
+                    </span>{' '}
+                    • CNPJ: {doc.emitCnpjCpf} • {doc.totalItens} item(ns)
+                  </div>
+                  <div className="text-[11px] text-slate-400 font-mono">
+                    Valor Total: {formatCurrencyBRL(doc.valorTotalNfe)} • Emissão:{' '}
+                    {new Date(doc.issueDate).toLocaleDateString('pt-BR')}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => loadStoredNfe(doc)}
+                  className="inline-flex items-center justify-center space-x-1.5 px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors cursor-pointer self-start sm:self-center"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  <span>Consultar & Conferir Nota</span>
+                </button>
+              </div>
+            ))}
           </div>
         </div>
       )}
@@ -616,16 +835,30 @@ export const NfeXmlImporter: React.FC<NfeXmlImporterProps> = ({
                 </div>
               </div>
 
-              <button
-                id="btn-import-stock-selected"
-                type="button"
-                onClick={handleImportToStock}
-                disabled={selectedItemIndexes.length === 0}
-                className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
-              >
-                <PackagePlus className="h-4 w-4" />
-                <span>Importar {selectedItemIndexes.length} Item(ns) p/ Estoque</span>
-              </button>
+              {/* Botão de Cancelar Cadastro / Estorno se já estiver lançado no estoque */}
+              {storageService.findNfeByAccessKey(parsedData.chaveAcesso)?.estoqueVinculado ? (
+                <button
+                  id="btn-cancel-stock-entry"
+                  type="button"
+                  onClick={handleCancelStockRegistration}
+                  className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                  title="Cancelar cadastro desta nota fiscal e debitar as quantidades do estoque"
+                >
+                  <Undo2 className="h-4 w-4" />
+                  <span>Cancelar Cadastro (Estornar do Estoque)</span>
+                </button>
+              ) : (
+                <button
+                  id="btn-import-stock-selected"
+                  type="button"
+                  onClick={handleImportToStock}
+                  disabled={selectedItemIndexes.length === 0}
+                  className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                >
+                  <PackagePlus className="h-4 w-4" />
+                  <span>Importar {selectedItemIndexes.length} Item(ns) p/ Estoque</span>
+                </button>
+              )}
             </div>
           </div>
 

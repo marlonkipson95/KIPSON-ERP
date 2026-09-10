@@ -27,6 +27,7 @@ import {
   X,
   Sparkles,
   CalendarClock,
+  Database,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -287,21 +288,6 @@ export const Header: React.FC<HeaderProps> = ({
                     <div>
                       <div className="font-semibold text-slate-100">Cadastro de Fornecedores</div>
                       <div className="text-[10px] text-slate-400">Vínculos de compra e NF-e</div>
-                    </div>
-                  </button>
-
-                  <button
-                    onClick={() => handleSelectTab('stock')}
-                    className={`w-full text-left px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs transition-colors cursor-pointer mt-1 ${
-                      activeTab === 'stock'
-                        ? 'bg-emerald-600/20 text-emerald-400 font-bold border border-emerald-500/30'
-                        : 'text-slate-200 hover:bg-slate-800/80'
-                    }`}
-                  >
-                    <Package className="h-4 w-4 text-emerald-400 shrink-0" />
-                    <div>
-                      <div className="font-semibold text-slate-100">Cadastro de Produtos</div>
-                      <div className="text-[10px] text-slate-400">Catálogo, SKU e precificação</div>
                     </div>
                   </button>
 
@@ -671,6 +657,19 @@ export const Header: React.FC<HeaderProps> = ({
                 <span className="hidden xl:inline">Certificado A1</span>
               </button>
             )}
+
+            {/* Link direto para o Neon PostgreSQL Console */}
+            <a
+              href="https://console.neon.tech/app/projects/rough-glade-90760159?database=neondb"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="PostgreSQL Neon Console (rough-glade-90760159 • neondb)"
+              className="hidden md:flex items-center gap-1.5 h-9 px-2.5 rounded-xl bg-slate-800/60 hover:bg-slate-700/80 text-slate-200 border border-slate-700/80 hover:border-emerald-500/40 text-xs font-semibold cursor-pointer transition-all shadow-xs"
+            >
+              <Database className="w-3.5 h-3.5 text-emerald-400" />
+              <span className="font-mono text-[11px] text-emerald-300">Neon</span>
+              <span className="text-[9px] bg-emerald-500/20 text-emerald-300 px-1 py-0.5 rounded font-mono">neondb</span>
+            </a>
 
             {currentUser && (
               <div className="flex items-center gap-2 bg-slate-950/70 pl-2.5 pr-1.5 h-9 rounded-xl border border-slate-800 shrink-0 shadow-inner">
