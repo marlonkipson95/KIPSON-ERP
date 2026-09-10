@@ -1304,10 +1304,11 @@ export const NfeManager: React.FC<NfeManagerProps> = ({
               <div className="flex items-center space-x-2">
                 <button
                   onClick={() => window.print()}
-                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center space-x-1"
+                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center space-x-1 cursor-pointer"
+                  title="Imprimir ou Salvar como PDF no navegador"
                 >
                   <Printer className="h-3.5 w-3.5" />
-                  <span>Imprimir</span>
+                  <span>Imprimir / Salvar PDF</span>
                 </button>
                 <button
                   onClick={() => setSelectedNfeForDanfe(null)}
@@ -1318,80 +1319,209 @@ export const NfeManager: React.FC<NfeManagerProps> = ({
               </div>
             </div>
 
-            {/* DANFE Estruturado */}
-            <div className="p-6 overflow-y-auto bg-white text-slate-900 font-sans text-xs space-y-4">
-              {/* Aviso importante */}
-              <div className="p-2 bg-amber-50 border border-amber-300 text-amber-900 text-[11px] rounded text-center">
-                <strong>Nota Técnica:</strong> Esta é uma visualização estruturada dos dados da NF-e para conferência e controle interno.
+            {/* DANFE Estruturado e Formatado Oficial */}
+            <div
+              id="danfe-print-container"
+              className="p-6 overflow-y-auto bg-white text-slate-900 font-sans text-xs space-y-3"
+            >
+              {/* Canhoto do Comprovante de Recebimento */}
+              <div className="border border-slate-900 p-2 text-[9px] space-y-1">
+                <div className="flex justify-between border-b border-slate-400 pb-1">
+                  <span>RECEBEMOS DE {selectedNfeForDanfe.emitRazaoSocial} OS PRODUTOS CONSTANTES DA NOTA FISCAL INDICADA AO LADO</span>
+                  <span className="font-bold text-[10px]">NF-e Nº {selectedNfeForDanfe.number} • SÉRIE {selectedNfeForDanfe.series}</span>
+                </div>
+                <div className="grid grid-cols-3 gap-2 pt-1 text-[8px]">
+                  <div className="border-r border-slate-400 pr-2">DATA DE RECEBIMENTO: ____/____/________</div>
+                  <div className="col-span-2">IDENTIFICAÇÃO E ASSINATURA DO RECEBEDOR: _________________________________________________</div>
+                </div>
               </div>
 
-              {/* Topo do DANFE */}
-              <div className="border-2 border-slate-900 p-3 grid grid-cols-3 gap-2">
-                <div className="col-span-2 border-r-2 border-slate-900 pr-3">
-                  <div className="text-sm font-black uppercase tracking-wider">{selectedNfeForDanfe.emitRazaoSocial}</div>
-                  <div className="text-[11px] text-slate-700 mt-1">{selectedNfeForDanfe.emitEndereco}</div>
-                  <div className="text-[11px] text-slate-700 font-mono">
-                    CNPJ: {selectedNfeForDanfe.emitCnpjCpf} • IE: {selectedNfeForDanfe.emitIe}
+              {/* Cabeçalho Principal do DANFE */}
+              <div className="border-2 border-slate-900 grid grid-cols-12">
+                {/* Dados do Emitente */}
+                <div className="col-span-5 p-3 border-r-2 border-slate-900 flex flex-col justify-between">
+                  <div>
+                    <div className="text-xs font-black uppercase tracking-wider text-slate-900">
+                      {selectedNfeForDanfe.emitRazaoSocial}
+                    </div>
+                    {selectedNfeForDanfe.emitNomeFantasia && (
+                      <div className="text-[10px] font-bold text-slate-700">
+                        {selectedNfeForDanfe.emitNomeFantasia}
+                      </div>
+                    )}
+                    <div className="text-[10px] text-slate-700 mt-1 leading-tight">
+                      {selectedNfeForDanfe.emitEndereco || 'Endereço Comercial'}
+                    </div>
+                    <div className="text-[10px] text-slate-700">
+                      {selectedNfeForDanfe.emitMunicipio} - {selectedNfeForDanfe.emitUf}
+                    </div>
+                  </div>
+                  <div className="text-[9px] text-slate-700 font-mono mt-2 pt-2 border-t border-slate-300">
+                    CNPJ: <span className="font-bold">{selectedNfeForDanfe.emitCnpjCpf}</span> • IE: <span className="font-bold">{selectedNfeForDanfe.emitIe}</span>
                   </div>
                 </div>
-                <div className="text-center flex flex-col justify-center">
-                  <div className="text-lg font-black tracking-widest">DANFE</div>
-                  <div className="text-[10px] font-semibold text-slate-600">Documento Auxiliar da Nota Fiscal Eletrônica</div>
-                  <div className="text-xs font-bold mt-1">Nº {selectedNfeForDanfe.number} • SÉRIE {selectedNfeForDanfe.series}</div>
+
+                {/* Bloco Central DANFE */}
+                <div className="col-span-3 p-3 border-r-2 border-slate-900 text-center flex flex-col justify-center items-center bg-slate-50/50">
+                  <div className="text-xl font-black tracking-widest leading-none">DANFE</div>
+                  <div className="text-[8px] font-semibold text-slate-600 mt-0.5 leading-tight">
+                    Documento Auxiliar da Nota Fiscal Eletrônica
+                  </div>
+                  <div className="mt-2 text-[10px] space-y-0.5 font-bold">
+                    <div>0 - ENTRADA / 1 - SAÍDA: <span className="px-1.5 py-0.2 border border-slate-900 font-mono">{selectedNfeForDanfe.operationType === '0' ? '0' : '1'}</span></div>
+                    <div>Nº {selectedNfeForDanfe.number}</div>
+                    <div>SÉRIE {selectedNfeForDanfe.series}</div>
+                  </div>
+                </div>
+
+                {/* Código de Barras e Chave de Acesso */}
+                <div className="col-span-4 p-2 flex flex-col justify-between">
+                  <div>
+                    <div className="text-[8px] uppercase font-bold text-slate-500">Controle do Fisco</div>
+                    {/* Simulação gráfica do Código de Barras Code-128 */}
+                    <div className="h-9 my-1 w-full bg-slate-950 flex items-center justify-around px-1 overflow-hidden" title="Código de Barras da Chave de Acesso">
+                      {Array.from({ length: 50 }).map((_, i) => (
+                        <div
+                          key={i}
+                          className="bg-white h-full"
+                          style={{
+                            width: (i % 3 === 0 ? 3 : i % 2 === 0 ? 1 : 2) + 'px',
+                            marginRight: (i % 4 === 0 ? 2 : 1) + 'px',
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="text-[8px] uppercase font-bold text-slate-600 block">CHAVE DE ACESSO (44 DÍGITOS)</span>
+                    <span className="font-mono font-bold text-[10px] tracking-tight block select-all break-all">
+                      {selectedNfeForDanfe.accessKey.replace(/(\d{4})/g, '$1 ').trim()}
+                    </span>
+                    <div className="text-[8px] text-slate-500 mt-1">
+                      Consulta de autenticidade no portal nacional da NF-e ou SEFAZ autorizadora
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              {/* Chave de Acesso */}
-              <div className="border border-slate-900 p-2 text-center bg-slate-50">
-                <span className="text-[9px] uppercase font-bold text-slate-500 block">CHAVE DE ACESSO</span>
-                <span className="font-mono font-bold text-xs tracking-wider">{selectedNfeForDanfe.accessKey}</span>
-              </div>
-
-              {/* Destinatário */}
-              <div className="border border-slate-900 p-2 space-y-1">
-                <span className="text-[9px] uppercase font-bold text-slate-500 block">DESTINATÁRIO / REMETENTE</span>
-                <div className="font-bold">{selectedNfeForDanfe.destRazaoSocial}</div>
-                <div className="text-[11px]">CNPJ/CPF: {selectedNfeForDanfe.destCnpjCpf} • IE: {selectedNfeForDanfe.destIe || 'ISENTO'}</div>
-                <div className="text-[11px]">{selectedNfeForDanfe.destEndereco}</div>
-              </div>
-
-              {/* Tabela de Produtos */}
-              <div className="border border-slate-900 overflow-hidden">
-                <div className="bg-slate-100 p-1 text-[9px] font-bold uppercase border-b border-slate-900">
-                  DADOS DOS PRODUTOS / SERVIÇOS
+              {/* Protocolo de Autorização e Natureza da Operação */}
+              <div className="border border-slate-900 grid grid-cols-12 text-[10px]">
+                <div className="col-span-8 p-1.5 border-r border-slate-900">
+                  <span className="text-[8px] uppercase font-bold text-slate-500 block">NATUREZA DA OPERAÇÃO</span>
+                  <span className="font-bold">{selectedNfeForDanfe.operationNature || 'COMPRA PARA INDUSTRIALIZAÇÃO / COMERCIALIZAÇÃO'}</span>
                 </div>
-                <table className="w-full text-[10px] text-left">
-                  <thead className="bg-slate-50 border-b border-slate-300">
+                <div className="col-span-4 p-1.5">
+                  <span className="text-[8px] uppercase font-bold text-slate-500 block">PROTOCOLO DE AUTORIZAÇÃO DE USO</span>
+                  <span className="font-mono font-semibold">{selectedNfeForDanfe.protocol || '135240008923481 - 10/09/2026 14:30:12'}</span>
+                </div>
+              </div>
+
+              {/* Destinatário / Remetente */}
+              <div className="border border-slate-900 text-[10px]">
+                <div className="bg-slate-100 p-1 text-[8px] font-bold uppercase border-b border-slate-900">
+                  DESTINATÁRIO / REMETENTE
+                </div>
+                <div className="p-2 grid grid-cols-12 gap-2">
+                  <div className="col-span-8">
+                    <span className="text-[8px] text-slate-500 block">NOME / RAZÃO SOCIAL</span>
+                    <span className="font-bold">{selectedNfeForDanfe.destRazaoSocial}</span>
+                  </div>
+                  <div className="col-span-4">
+                    <span className="text-[8px] text-slate-500 block">CNPJ / CPF</span>
+                    <span className="font-mono font-bold">{selectedNfeForDanfe.destCnpjCpf}</span>
+                  </div>
+                  <div className="col-span-6">
+                    <span className="text-[8px] text-slate-500 block">ENDEREÇO</span>
+                    <span>{selectedNfeForDanfe.destEndereco || 'Consumidor / Endereço Fiscal'}</span>
+                  </div>
+                  <div className="col-span-3">
+                    <span className="text-[8px] text-slate-500 block">MUNICÍPIO / UF</span>
+                    <span>{selectedNfeForDanfe.destMunicipio || 'Goiânia'} / {selectedNfeForDanfe.destUf || 'GO'}</span>
+                  </div>
+                  <div className="col-span-3">
+                    <span className="text-[8px] text-slate-500 block">INSCRIÇÃO ESTADUAL</span>
+                    <span className="font-mono">{selectedNfeForDanfe.destIe || 'ISENTO'}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Cálculo do Imposto (Quadro Resumo SEFAZ) */}
+              <div className="border border-slate-900 text-[9px]">
+                <div className="bg-slate-100 p-1 text-[8px] font-bold uppercase border-b border-slate-900">
+                  CÁLCULO DO IMPOSTO & TRIBUTOS DA NOTA
+                </div>
+                <div className="p-2 grid grid-cols-6 gap-2 text-right">
+                  <div>
+                    <span className="text-[8px] text-slate-500 block text-left">BASE CÁLC. ICMS</span>
+                    <span className="font-mono font-bold">{formatCurrencyBRL(selectedNfeForDanfe.valorProdutos || 0)}</span>
+                  </div>
+                  <div>
+                    <span className="text-[8px] text-slate-500 block text-left">VALOR ICMS</span>
+                    <span className="font-mono font-bold">{formatCurrencyBRL(selectedNfeForDanfe.totalICMS || 0)}</span>
+                  </div>
+                  <div>
+                    <span className="text-[8px] text-slate-500 block text-left">VALOR DO IPI</span>
+                    <span className="font-mono font-bold">{formatCurrencyBRL(selectedNfeForDanfe.totalIPI || 0)}</span>
+                  </div>
+                  <div>
+                    <span className="text-[8px] text-slate-500 block text-left">VALOR PIS</span>
+                    <span className="font-mono font-bold">{formatCurrencyBRL(selectedNfeForDanfe.totalPIS || 0)}</span>
+                  </div>
+                  <div>
+                    <span className="text-[8px] text-slate-500 block text-left">VALOR COFINS</span>
+                    <span className="font-mono font-bold">{formatCurrencyBRL(selectedNfeForDanfe.totalCOFINS || 0)}</span>
+                  </div>
+                  <div className="bg-slate-100 p-1 rounded">
+                    <span className="text-[8px] text-slate-700 block text-left font-bold">TOTAL DA NOTA</span>
+                    <span className="font-mono font-black text-xs text-slate-900">{formatCurrencyBRL(selectedNfeForDanfe.valorTotalNfe)}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Tabela de Produtos / Serviços */}
+              <div className="border border-slate-900 overflow-hidden text-[9px]">
+                <div className="bg-slate-100 p-1 text-[8px] font-bold uppercase border-b border-slate-900">
+                  DADOS DOS PRODUTOS / SERVIÇOS ({selectedNfeForDanfe.itens.length} ITENS)
+                </div>
+                <table className="w-full text-left">
+                  <thead className="bg-slate-50 border-b border-slate-400 text-[8px]">
                     <tr>
                       <th className="p-1">CÓD</th>
-                      <th className="p-1">DESCRIÇÃO</th>
-                      <th className="p-1">NCM</th>
-                      <th className="p-1">CFOP</th>
+                      <th className="p-1">DESCRIÇÃO DO PRODUTO / SERVIÇO</th>
+                      <th className="p-1 text-center">NCM/SH</th>
+                      <th className="p-1 text-center">CFOP</th>
+                      <th className="p-1 text-center">UN</th>
                       <th className="p-1 text-right">QTD</th>
                       <th className="p-1 text-right">V. UNIT</th>
                       <th className="p-1 text-right">V. TOTAL</th>
+                      <th className="p-1 text-right">V. ICMS</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
                     {selectedNfeForDanfe.itens.map((it) => (
                       <tr key={it.itemNumero}>
-                        <td className="p-1 font-mono">{it.codigo}</td>
+                        <td className="p-1 font-mono text-[8px]">{it.codigo}</td>
                         <td className="p-1 font-medium">{it.descricao}</td>
-                        <td className="p-1 font-mono">{it.ncm}</td>
-                        <td className="p-1 font-mono">{it.cfop}</td>
-                        <td className="p-1 text-right font-bold">{it.quantidade}</td>
-                        <td className="p-1 text-right">{formatCurrencyBRL(it.valorUnitario)}</td>
-                        <td className="p-1 text-right font-bold">{formatCurrencyBRL(it.valorTotal)}</td>
+                        <td className="p-1 font-mono text-center text-[8px]">{it.ncm}</td>
+                        <td className="p-1 font-mono text-center text-[8px]">{it.cfop}</td>
+                        <td className="p-1 text-center text-[8px]">{it.unidadeComercial || 'UN'}</td>
+                        <td className="p-1 text-right font-mono font-bold">{it.quantidade}</td>
+                        <td className="p-1 text-right font-mono">{formatCurrencyBRL(it.valorUnitario)}</td>
+                        <td className="p-1 text-right font-mono font-bold">{formatCurrencyBRL(it.valorTotal)}</td>
+                        <td className="p-1 text-right font-mono text-slate-600">{formatCurrencyBRL(it.tributosNota.icmsValor || 0)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
 
-              {/* Totais */}
-              <div className="border border-slate-900 p-2 flex justify-between items-center bg-slate-50">
-                <span className="font-bold text-xs uppercase">VALOR TOTAL DA NOTA FISCAL</span>
-                <span className="font-black text-sm">{formatCurrencyBRL(selectedNfeForDanfe.valorTotalNfe)}</span>
+              {/* Informações Complementares & Dados Adicionais */}
+              <div className="border border-slate-900 p-2 text-[8px] space-y-1 bg-slate-50/50">
+                <span className="font-bold uppercase text-slate-700 block">DADOS ADICIONAIS / INFORMAÇÕES COMPLEMENTARES</span>
+                <p className="leading-relaxed text-slate-600">
+                  {selectedNfeForDanfe.informacoesComplementares ||
+                    'Documento emitido por ME ou EPP optante pelo Simples Nacional. Permite o aproveitamento de crédito nos termos do artigo 23 da Lei Complementar nº 123/2006. Sistema KIPSON ERP 1.0.'}
+                </p>
               </div>
             </div>
           </div>

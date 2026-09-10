@@ -39,3 +39,36 @@ body {
 input:focus, select:focus, textarea:focus {
   outline: none;
 }
+
+/* Regras de Impressão e Geração de PDF do DANFE */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  #danfe-print-container,
+  #danfe-print-container * {
+    visibility: visible !important;
+  }
+
+  #danfe-print-container {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 10mm !important;
+    background: white !important;
+    color: black !important;
+    box-shadow: none !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  @page {
+    size: A4 portrait;
+    margin: 8mm;
+  }
+}

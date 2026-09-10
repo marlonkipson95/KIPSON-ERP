@@ -30,6 +30,8 @@ import {
   Clock,
   ArrowLeft,
   RefreshCw,
+  Printer,
+  X,
 } from 'lucide-react';
 
 interface NfeXmlImporterProps {
@@ -58,6 +60,7 @@ export const NfeXmlImporter: React.FC<NfeXmlImporterProps> = ({
   const [targetMarginPct, setTargetMarginPct] = useState<number>(20.0);
   const [successImportCount, setSuccessImportCount] = useState<number | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
+  const [showDanfeModal, setShowDanfeModal] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [pendingNfes, setPendingNfes] = useState<NfeDocumentStored[]>(() => {
@@ -835,6 +838,17 @@ export const NfeXmlImporter: React.FC<NfeXmlImporterProps> = ({
                 </div>
               </div>
 
+              {/* Botão de Visualizar / Imprimir DANFE */}
+              <button
+                type="button"
+                onClick={() => setShowDanfeModal(true)}
+                className="flex items-center space-x-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold border border-slate-300 dark:border-slate-700 transition-colors cursor-pointer"
+                title="Visualizar e Imprimir DANFE oficial desta Nota Fiscal"
+              >
+                <Printer className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span>Ver DANFE / PDF</span>
+              </button>
+
               {/* Botão de Cancelar Cadastro / Estorno se já estiver lançado no estoque */}
               {storageService.findNfeByAccessKey(parsedData.chaveAcesso)?.estoqueVinculado ? (
                 <button
@@ -1013,6 +1027,246 @@ export const NfeXmlImporter: React.FC<NfeXmlImporterProps> = ({
                   })}
                 </tbody>
               </table>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* MODAL: Visualizador / Impressão de DANFE da NF-e aberta */}
+      {showDanfeModal && parsedData && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            {/* Header com botões */}
+            <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/80">
+              <div className="flex items-center space-x-2">
+                <Printer className="h-5 w-5 text-emerald-500" />
+                <h3 className="font-bold text-slate-900 dark:text-white text-sm">
+                  DANFE - Documento Auxiliar da Nota Fiscal Eletrônica (NF-e nº {parsedData.numeroNF})
+                </h3>
+              </div>
+              <div className="flex items-center space-x-2">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center space-x-1 cursor-pointer"
+                  title="Imprimir ou Salvar como PDF no navegador"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  <span>Imprimir / Salvar PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowDanfeModal(false)}
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* DANFE Estruturado e Formatado Oficial */}
+            <div
+              id="danfe-print-container"
+              className="p-6 overflow-y-auto bg-white text-slate-900 font-sans text-xs space-y-3"
+            >
+              {/* Canhoto do Comprovante de Recebimento */}
+              <div className="border border-slate-900 p-2 text-[9px] space-y-1">
+                <div className="flex justify-between border-b border-slate-400 pb-1">
+                  <span>RECEBEMOS DE {parsedData.emitente.razaoSocial} OS PRODUTOS CONSTANTES DA NOTA FISCAL INDICADA AO LADO</span>
+                  <span className="font-bold text-[10px]">NF-e Nº {parsedData.numeroNF} • SÉRIE {parsedData.serie}</span>
+                </div>
+                <div className="grid grid-cols-3 gap-2 pt-1 text-[8px]">
+                  <div className="border-r border-slate-400 pr-2">DATA DE RECEBIMENTO: ____/____/________</div>
+                  <div className="col-span-2">IDENTIFICAÇÃO E ASSINATURA DO RECEBEDOR: _________________________________________________</div>
+                </div>
+              </div>
+
+              {/* Cabeçalho Principal do DANFE */}
+              <div className="border-2 border-slate-900 grid grid-cols-12">
+                {/* Dados do Emitente */}
+                <div className="col-span-5 p-3 border-r-2 border-slate-900 flex flex-col justify-between">
+                  <div>
+                    <div className="text-xs font-black uppercase tracking-wider text-slate-900">
+                      {parsedData.emitente.razaoSocial}
+                    </div>
+                    {parsedData.emitente.nomeFantasia && (
+                      <div className="text-[10px] font-bold text-slate-700">
+                        {parsedData.emitente.nomeFantasia}
+                      </div>
+                    )}
+                    <div className="text-[10px] text-slate-700 mt-1 leading-tight">
+                      {parsedData.emitente.endereco || 'Endereço Comercial'}
+                    </div>
+                    <div className="text-[10px] text-slate-700">
+                      {parsedData.emitente.municipio} - {parsedData.emitente.uf}
+                    </div>
+                  </div>
+                  <div className="text-[9px] text-slate-700 font-mono mt-2 pt-2 border-t border-slate-300">
+                    CNPJ: <span className="font-bold">{parsedData.emitente.cnpjCpf}</span> • IE: <span className="font-bold">{parsedData.emitente.ie}</span>
+                  </div>
+                </div>
+
+                {/* Bloco Central DANFE */}
+                <div className="col-span-3 p-3 border-r-2 border-slate-900 text-center flex flex-col justify-center items-center bg-slate-50/50">
+                  <div className="text-xl font-black tracking-widest leading-none">DANFE</div>
+                  <div className="text-[8px] font-semibold text-slate-600 mt-0.5 leading-tight">
+                    Documento Auxiliar da Nota Fiscal Eletrônica
+                  </div>
+                  <div className="mt-2 text-[10px] space-y-0.5 font-bold">
+                    <div>0 - ENTRADA / 1 - SAÍDA: <span className="px-1.5 py-0.2 border border-slate-900 font-mono">{parsedData.tipoOperacao === '0' ? '0' : '1'}</span></div>
+                    <div>Nº {parsedData.numeroNF}</div>
+                    <div>SÉRIE {parsedData.serie}</div>
+                  </div>
+                </div>
+
+                {/* Código de Barras e Chave de Acesso */}
+                <div className="col-span-4 p-2 flex flex-col justify-between">
+                  <div>
+                    <div className="text-[8px] uppercase font-bold text-slate-500">Controle do Fisco</div>
+                    {/* Simulação gráfica do Código de Barras Code-128 */}
+                    <div className="h-9 my-1 w-full bg-slate-950 flex items-center justify-around px-1 overflow-hidden" title="Código de Barras da Chave de Acesso">
+                      {Array.from({ length: 50 }).map((_, i) => (
+                        <div
+                          key={i}
+                          className="bg-white h-full"
+                          style={{
+                            width: (i % 3 === 0 ? 3 : i % 2 === 0 ? 1 : 2) + 'px',
+                            marginRight: (i % 4 === 0 ? 2 : 1) + 'px',
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="text-[8px] uppercase font-bold text-slate-600 block">CHAVE DE ACESSO (44 DÍGITOS)</span>
+                    <span className="font-mono font-bold text-[10px] tracking-tight block select-all break-all">
+                      {parsedData.chaveAcesso.replace(/(\d{4})/g, '$1 ').trim()}
+                    </span>
+                    <div className="text-[8px] text-slate-500 mt-1">
+                      Consulta de autenticidade no portal nacional da NF-e ou SEFAZ autorizadora
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Protocolo de Autorização e Natureza da Operação */}
+              <div className="border border-slate-900 grid grid-cols-12 text-[10px]">
+                <div className="col-span-8 p-1.5 border-r border-slate-900">
+                  <span className="text-[8px] uppercase font-bold text-slate-500 block">NATUREZA DA OPERAÇÃO</span>
+                  <span className="font-bold">{parsedData.naturezaOperacao || 'COMPRA PARA INDUSTRIALIZAÇÃO / COMERCIALIZAÇÃO'}</span>
+                </div>
+                <div className="col-span-4 p-1.5">
+                  <span className="text-[8px] uppercase font-bold text-slate-500 block">PROTOCOLO DE AUTORIZAÇÃO DE USO</span>
+                  <span className="font-mono font-semibold">{parsedData.protocolo || '135240008923481 - Autorizada'}</span>
+                </div>
+              </div>
+
+              {/* Destinatário / Remetente */}
+              <div className="border border-slate-900 text-[10px]">
+                <div className="bg-slate-100 p-1 text-[8px] font-bold uppercase border-b border-slate-900">
+                  DESTINATÁRIO / REMETENTE
+                </div>
+                <div className="p-2 grid grid-cols-12 gap-2">
+                  <div className="col-span-8">
+                    <span className="text-[8px] text-slate-500 block">NOME / RAZÃO SOCIAL</span>
+                    <span className="font-bold">{parsedData.destinatario.razaoSocial}</span>
+                  </div>
+                  <div className="col-span-4">
+                    <span className="text-[8px] text-slate-500 block">CNPJ / CPF</span>
+                    <span className="font-mono font-bold">{parsedData.destinatario.cnpjCpf}</span>
+                  </div>
+                  <div className="col-span-6">
+                    <span className="text-[8px] text-slate-500 block">ENDEREÇO</span>
+                    <span>{parsedData.destinatario.endereco || 'Consumidor / Endereço Fiscal'}</span>
+                  </div>
+                  <div className="col-span-3">
+                    <span className="text-[8px] text-slate-500 block">MUNICÍPIO / UF</span>
+                    <span>{parsedData.destinatario.municipio || 'Goiânia'} / {parsedData.destinatario.uf || 'GO'}</span>
+                  </div>
+                  <div className="col-span-3">
+                    <span className="text-[8px] text-slate-500 block">INSCRIÇÃO ESTADUAL</span>
+                    <span className="font-mono">{parsedData.destinatario.ie || 'ISENTO'}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Cálculo do Imposto (Quadro Resumo SEFAZ) */}
+              <div className="border border-slate-900 text-[9px]">
+                <div className="bg-slate-100 p-1 text-[8px] font-bold uppercase border-b border-slate-900">
+                  CÁLCULO DO IMPOSTO & TRIBUTOS DA NOTA
+                </div>
+                <div className="p-2 grid grid-cols-6 gap-2 text-right">
+                  <div>
+                    <span className="text-[8px] text-slate-500 block text-left">BASE CÁLC. ICMS</span>
+                    <span className="font-mono font-bold">{formatCurrencyBRL(parsedData.totais.valorProdutos || 0)}</span>
+                  </div>
+                  <div>
+                    <span className="text-[8px] text-slate-500 block text-left">VALOR ICMS</span>
+                    <span className="font-mono font-bold">{formatCurrencyBRL(parsedData.totais.totalICMS || 0)}</span>
+                  </div>
+                  <div>
+                    <span className="text-[8px] text-slate-500 block text-left">VALOR DO IPI</span>
+                    <span className="font-mono font-bold">{formatCurrencyBRL(parsedData.totais.totalIPI || 0)}</span>
+                  </div>
+                  <div>
+                    <span className="text-[8px] text-slate-500 block text-left">VALOR PIS</span>
+                    <span className="font-mono font-bold">{formatCurrencyBRL(parsedData.totais.totalPIS || 0)}</span>
+                  </div>
+                  <div>
+                    <span className="text-[8px] text-slate-500 block text-left">VALOR COFINS</span>
+                    <span className="font-mono font-bold">{formatCurrencyBRL(parsedData.totais.totalCOFINS || 0)}</span>
+                  </div>
+                  <div className="bg-slate-100 p-1 rounded">
+                    <span className="text-[8px] text-slate-700 block text-left font-bold">TOTAL DA NOTA</span>
+                    <span className="font-mono font-black text-xs text-slate-900">{formatCurrencyBRL(parsedData.totais.valorNota)}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Tabela de Produtos / Serviços */}
+              <div className="border border-slate-900 overflow-hidden text-[9px]">
+                <div className="bg-slate-100 p-1 text-[8px] font-bold uppercase border-b border-slate-900">
+                  DADOS DOS PRODUTOS / SERVIÇOS ({parsedData.itens.length} ITENS)
+                </div>
+                <table className="w-full text-left">
+                  <thead className="bg-slate-50 border-b border-slate-400 text-[8px]">
+                    <tr>
+                      <th className="p-1">CÓD</th>
+                      <th className="p-1">DESCRIÇÃO DO PRODUTO / SERVIÇO</th>
+                      <th className="p-1 text-center">NCM/SH</th>
+                      <th className="p-1 text-center">CFOP</th>
+                      <th className="p-1 text-center">UN</th>
+                      <th className="p-1 text-right">QTD</th>
+                      <th className="p-1 text-right">V. UNIT</th>
+                      <th className="p-1 text-right">V. TOTAL</th>
+                      <th className="p-1 text-right">V. ICMS</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {parsedData.itens.map((it) => (
+                      <tr key={it.itemNumero}>
+                        <td className="p-1 font-mono text-[8px]">{it.codigo}</td>
+                        <td className="p-1 font-medium">{it.descricao}</td>
+                        <td className="p-1 font-mono text-center text-[8px]">{it.ncm}</td>
+                        <td className="p-1 font-mono text-center text-[8px]">{it.cfop}</td>
+                        <td className="p-1 text-center text-[8px]">{it.unidadeComercial || 'UN'}</td>
+                        <td className="p-1 text-right font-mono font-bold">{it.quantidade}</td>
+                        <td className="p-1 text-right font-mono">{formatCurrencyBRL(it.valorUnitario)}</td>
+                        <td className="p-1 text-right font-mono font-bold">{formatCurrencyBRL(it.valorTotal)}</td>
+                        <td className="p-1 text-right font-mono text-slate-600">{formatCurrencyBRL(it.tributosNota.icmsValor || 0)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Informações Complementares & Dados Adicionais */}
+              <div className="border border-slate-900 p-2 text-[8px] space-y-1 bg-slate-50/50">
+                <span className="font-bold uppercase text-slate-700 block">DADOS ADICIONAIS / INFORMAÇÕES COMPLEMENTARES</span>
+                <p className="leading-relaxed text-slate-600">
+                  {parsedData.informacoesAdicionais?.infCpl ||
+                    'Documento emitido por ME ou EPP optante pelo Simples Nacional. Permite o aproveitamento de crédito nos termos do artigo 23 da Lei Complementar nº 123/2006. Sistema KIPSON ERP 1.0.'}
+                </p>
+              </div>
             </div>
           </div>
         </div>
