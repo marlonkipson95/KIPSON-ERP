@@ -7,9 +7,14 @@ export const INITIAL_STOCK_MOVEMENTS: StockMovement[] = [];
 export const INITIAL_SALES: Sale[] = [];
 
 export const INITIAL_CERTIFICATE_CONFIG: CertificateConfig = {
-  status: 'NAO_CONFIGURADO',
+  isConfigured: false,
+  isValid: false,
+  environment: 'HOMOLOGACAO',
   ambiente: 'HOMOLOGACAO',
+  isEmissionEnabled: false,
+  isIntegrationConfigured: false,
+  status: 'NAO_CONFIGURADO',
+  statusMessage: 'Certificado digital A1 não configurado.',
   serieEmissao: '1',
-  ultimoNumeroNfce: 0,
-  ultimoNumeroNfe: 0,
 };
+

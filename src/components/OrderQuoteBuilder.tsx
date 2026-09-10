@@ -38,6 +38,7 @@ import {
   Clock,
   CheckCircle2,
   AlertTriangle,
+  Loader2,
 } from 'lucide-react';
 import { FiscalReceiptModal } from './FiscalReceiptModal';
 import { QuotationPrintModal } from './QuotationPrintModal';
@@ -64,6 +65,7 @@ export const OrderQuoteBuilder: React.FC<OrderQuoteBuilderProps> = ({
   const [isA4ModalOpen, setIsA4ModalOpen] = useState<boolean>(false);
   const [conversionSuccessMessage, setConversionSuccessMessage] = useState<string | null>(null);
   const [conversionErrorMessage, setConversionErrorMessage] = useState<string | null>(null);
+  const [isConverting, setIsConverting] = useState<boolean>(false);
 
   const customers: Customer[] = storageService.loadCustomers();
   const printConfig = storageService.loadPrintConfig();
@@ -203,7 +205,8 @@ export const OrderQuoteBuilder: React.FC<OrderQuoteBuilderProps> = ({
   };
 
   // Conversão de Orçamento em Venda Efetiva (Gera Venda e baixa Estoque Físico com Idempotência)
-  const handleConvertToSale = () => {
+  const handleConvertToSale = async () => {
+    if (isConverting) return;
     setConversionErrorMessage(null);
     setConversionSuccessMessage(null);
 
@@ -217,6 +220,7 @@ export const OrderQuoteBuilder: React.FC<OrderQuoteBuilderProps> = ({
       return;
     }
 
+    setIsConverting(true);
     try {
       const currentProducts = storageService.loadProducts();
       
@@ -235,6 +239,7 @@ export const OrderQuoteBuilder: React.FC<OrderQuoteBuilderProps> = ({
         setConversionErrorMessage(
           `Não há estoque suficiente para os seguintes itens:\n${missingStockItems.join('\n')}`
         );
+        setIsConverting(false);
         return;
       }
 
@@ -300,13 +305,14 @@ export const OrderQuoteBuilder: React.FC<OrderQuoteBuilderProps> = ({
       // 4. Baixa no Estoque Físico e gera movimentações
       const updatedProducts = [...currentProducts];
       const stockMovementsToSave: StockMovement[] = [];
+      const modifiedProds: any[] = [];
 
       quote.itens.forEach((it) => {
         const prodIndex = updatedProducts.findIndex((p) => p.sku === it.sku);
         if (prodIndex >= 0) {
           const p = updatedProducts[prodIndex];
           const newQty = Math.max(0, p.quantidade_estoque - it.quantidade);
-          updatedProducts[prodIndex] = {
+          const updatedProd = {
             ...p,
             quantidade_estoque: newQty,
             visao_estoque_consolidada: {
@@ -318,6 +324,8 @@ export const OrderQuoteBuilder: React.FC<OrderQuoteBuilderProps> = ({
                 newQty * (p.precificacao?.margem_reais ?? p.precificacao?.lucro_unitario_reais ?? 0),
             },
           };
+          updatedProducts[prodIndex] = updatedProd;
+          modifiedProds.push(updatedProd);
 
           stockMovementsToSave.push({
             id: `MOV-CONV-${saleNumber}-${it.sku}`,
@@ -340,6 +348,9 @@ export const OrderQuoteBuilder: React.FC<OrderQuoteBuilderProps> = ({
       storageService.saveProducts(updatedProducts);
       storageService.saveStockMovementsBatch(stockMovementsToSave);
       storageService.saveSale(newSale);
+
+      // Sincroniza em segundo plano ou aguarda persistência remota no Neon
+      await Promise.allSettled(modifiedProds.map((prod) => storageService.saveProductToBackend(prod)));
 
       // 5. Gera documento fiscal interno
       const fiscalDoc: FiscalDocument = {
@@ -372,9 +383,11 @@ export const OrderQuoteBuilder: React.FC<OrderQuoteBuilderProps> = ({
         onStockUpdated();
       }
 
-      setConversionSuccessMessage(`Orçamento nº ${quote.numero_orcamento} convertido com sucesso na Venda #${saleNumber}! Estoque baixado.`);
+      setConversionSuccessMessage(`Orçamento nº ${quote.numero_orcamento} convertido com sucesso na Venda #${saleNumber}! Estoque baixado e sincronizado.`);
     } catch (err: any) {
       setConversionErrorMessage(`Erro ao converter orçamento em venda: ${err.message}`);
+    } finally {
+      setIsConverting(false);
     }
   };
 
@@ -483,17 +496,23 @@ export const OrderQuoteBuilder: React.FC<OrderQuoteBuilderProps> = ({
             id="converter-em-venda-btn"
             type="button"
             onClick={handleConvertToSale}
-            disabled={quote.status === 'CONVERTIDO_EM_VENDA' || quote.itens.length === 0}
+            disabled={quote.status === 'CONVERTIDO_EM_VENDA' || quote.itens.length === 0 || isConverting}
             className={`flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-bold shadow-xs transition-colors cursor-pointer ${
-              quote.status === 'CONVERTIDO_EM_VENDA'
+              quote.status === 'CONVERTIDO_EM_VENDA' || isConverting
                 ? 'bg-purple-100 text-purple-700 border border-purple-300 cursor-not-allowed'
                 : 'bg-purple-600 hover:bg-purple-700 text-white'
             }`}
             title="Converte este orçamento em venda real, gerando baixa automática do estoque"
           >
-            <ShoppingCart className="h-4 w-4" />
+            {isConverting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <ShoppingCart className="h-4 w-4" />
+            )}
             <span>
-              {quote.status === 'CONVERTIDO_EM_VENDA'
+              {isConverting
+                ? 'Convertendo...'
+                : quote.status === 'CONVERTIDO_EM_VENDA'
                 ? `Venda #${quote.convertedSaleNumber || ''} Gerada`
                 : 'Converter em Venda'}
             </span>

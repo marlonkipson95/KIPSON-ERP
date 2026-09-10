@@ -33,6 +33,7 @@ import {
   Check,
   Globe2,
   BookOpen,
+  X,
 } from 'lucide-react';
 
 export const FiscalRulesManager: React.FC = () => {
@@ -864,6 +865,405 @@ export const FiscalRulesManager: React.FC = () => {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Criação / Edição de Regra Fiscal */}
+      {isRuleModalOpen && editingRule && (
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setIsRuleModalOpen(false);
+              setEditingRule(null);
+            }
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 overflow-y-auto"
+        >
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden my-8 max-h-[90vh] flex flex-col">
+            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50 shrink-0">
+              <div className="flex items-center space-x-2">
+                <Scale className="w-5 h-5 text-emerald-500" />
+                <h3 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base">
+                  {rules.some((r) => r.id === editingRule.id)
+                    ? `Editar Regra Fiscal (${editingRule.id})`
+                    : 'Nova Regra Fiscal'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsRuleModalOpen(false);
+                  setEditingRule(null);
+                }}
+                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleSaveRule(editingRule);
+              }}
+              className="p-6 space-y-4 text-xs overflow-y-auto flex-1"
+            >
+              {/* Identificação */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Nome da Regra *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={editingRule.nome}
+                    onChange={(e) =>
+                      setEditingRule({ ...editingRule, nome: e.target.value })
+                    }
+                    placeholder="Ex: Venda Interna Tributada Integralmente"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Prioridade (1-7) *
+                  </label>
+                  <select
+                    value={editingRule.prioridade}
+                    onChange={(e) =>
+                      setEditingRule({
+                        ...editingRule,
+                        prioridade: parseInt(e.target.value) || 1,
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold"
+                  >
+                    <option value={1}>P1 - SKU Específico</option>
+                    <option value={2}>P2 - NCM + UF Destino</option>
+                    <option value={3}>P3 - NCM + Operação</option>
+                    <option value={4}>P4 - NCM Geral</option>
+                    <option value={5}>P5 - Rota Interestadual</option>
+                    <option value={6}>P6 - Regime Tributário</option>
+                    <option value={7}>P7 - Regra Geral Base</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Descrição / Fundamentação Legal
+                </label>
+                <input
+                  type="text"
+                  value={editingRule.descricao}
+                  onChange={(e) =>
+                    setEditingRule({ ...editingRule, descricao: e.target.value })
+                  }
+                  placeholder="Ex: Artigo 52 do RICMS/SP c/c EC 132/2023"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                />
+              </div>
+
+              {/* Escopo (NCM, CFOP, Rotas) */}
+              <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700/60 space-y-3">
+                <span className="font-bold text-slate-700 dark:text-slate-300 uppercase text-[10px] tracking-wider">
+                  Escopo de Aplicação
+                </span>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block text-slate-600 dark:text-slate-400 mb-1">
+                      NCM (ou vazio para todos)
+                    </label>
+                    <input
+                      type="text"
+                      value={editingRule.produto.ncm}
+                      onChange={(e) =>
+                        setEditingRule({
+                          ...editingRule,
+                          produto: { ...editingRule.produto, ncm: e.target.value },
+                        })
+                      }
+                      placeholder="Ex: 8471.30.12"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-slate-900 dark:text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-600 dark:text-slate-400 mb-1">
+                      CFOP (opcional)
+                    </label>
+                    <input
+                      type="text"
+                      value={editingRule.operacao.cfop || ''}
+                      onChange={(e) =>
+                        setEditingRule({
+                          ...editingRule,
+                          operacao: { ...editingRule.operacao, cfop: e.target.value },
+                        })
+                      }
+                      placeholder="Ex: 5102"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-slate-900 dark:text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-600 dark:text-slate-400 mb-1">
+                      UF Origem
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={2}
+                      value={editingRule.localizacao.ufOrigem || ''}
+                      onChange={(e) =>
+                        setEditingRule({
+                          ...editingRule,
+                          localizacao: {
+                            ...editingRule.localizacao,
+                            ufOrigem: e.target.value.toUpperCase(),
+                          },
+                        })
+                      }
+                      placeholder="SP"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 uppercase font-mono text-slate-900 dark:text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-600 dark:text-slate-400 mb-1">
+                      UF Destino
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={2}
+                      value={editingRule.localizacao.ufDestino || ''}
+                      onChange={(e) =>
+                        setEditingRule({
+                          ...editingRule,
+                          localizacao: {
+                            ...editingRule.localizacao,
+                            ufDestino: e.target.value.toUpperCase(),
+                          },
+                        })
+                      }
+                      placeholder="RJ ou vazio"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 uppercase font-mono text-slate-900 dark:text-white"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Alíquotas Tributárias */}
+              <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700/60 space-y-3">
+                <span className="font-bold text-slate-700 dark:text-slate-300 uppercase text-[10px] tracking-wider">
+                  Alíquotas dos Tributos
+                </span>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block text-slate-600 dark:text-slate-400 mb-1">
+                      ICMS Interno (%)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={editingRule.tributos.icms?.aliquotaInterna ?? 18}
+                      onChange={(e) =>
+                        setEditingRule({
+                          ...editingRule,
+                          tributos: {
+                            ...editingRule.tributos,
+                            icms: {
+                              ...editingRule.tributos.icms,
+                              aplicavel: true,
+                              aliquotaInterna: parseFloat(e.target.value) || 0,
+                            },
+                          },
+                        })
+                      }
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-slate-900 dark:text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-emerald-600 dark:text-emerald-400 font-semibold mb-1">
+                      CBS (%) - Federal
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={editingRule.tributos.cbs?.aliquota ?? 8.8}
+                      onChange={(e) =>
+                        setEditingRule({
+                          ...editingRule,
+                          tributos: {
+                            ...editingRule.tributos,
+                            cbs: {
+                              aplicavel: true,
+                              aliquota: parseFloat(e.target.value) || 0,
+                            },
+                          },
+                        })
+                      }
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-slate-800 font-mono text-slate-900 dark:text-white font-bold"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-emerald-600 dark:text-emerald-400 font-semibold mb-1">
+                      IBS Total (%) - Subnac.
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={editingRule.tributos.ibs?.aliquotaTotal ?? 17.7}
+                      onChange={(e) =>
+                        setEditingRule({
+                          ...editingRule,
+                          tributos: {
+                            ...editingRule.tributos,
+                            ibs: {
+                              aplicavel: true,
+                              aliquotaTotal: parseFloat(e.target.value) || 0,
+                            },
+                          },
+                        })
+                      }
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-slate-800 font-mono text-slate-900 dark:text-white font-bold"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-600 dark:text-slate-400 mb-1">
+                      PIS + COFINS (%)
+                    </label>
+                    <div className="flex space-x-1">
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={editingRule.tributos.pis?.aliquota ?? 0.65}
+                        onChange={(e) =>
+                          setEditingRule({
+                            ...editingRule,
+                            tributos: {
+                              ...editingRule.tributos,
+                              pis: {
+                                aplicavel: true,
+                                aliquota: parseFloat(e.target.value) || 0,
+                              },
+                            },
+                          })
+                        }
+                        title="Alíquota PIS"
+                        className="w-1/2 px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-[11px] text-slate-900 dark:text-white"
+                      />
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={editingRule.tributos.cofins?.aliquota ?? 3.0}
+                        onChange={(e) =>
+                          setEditingRule({
+                            ...editingRule,
+                            tributos: {
+                              ...editingRule.tributos,
+                              cofins: {
+                                aplicavel: true,
+                                aliquota: parseFloat(e.target.value) || 0,
+                              },
+                            },
+                          })
+                        }
+                        title="Alíquota COFINS"
+                        className="w-1/2 px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-[11px] text-slate-900 dark:text-white"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Status e Vigência */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Status da Regra
+                  </label>
+                  <select
+                    value={editingRule.status}
+                    onChange={(e) =>
+                      setEditingRule({
+                        ...editingRule,
+                        status: e.target.value as 'ATIVO' | 'INATIVO',
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold"
+                  >
+                    <option value="ATIVO">Ativo</option>
+                    <option value="INATIVO">Inativo</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Vigência De *
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={editingRule.vigencia.validFrom}
+                    onChange={(e) =>
+                      setEditingRule({
+                        ...editingRule,
+                        vigencia: {
+                          ...editingRule.vigencia,
+                          validFrom: e.target.value,
+                        },
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Vigência Até (opcional)
+                  </label>
+                  <input
+                    type="date"
+                    value={editingRule.vigencia.validTo || ''}
+                    onChange={(e) =>
+                      setEditingRule({
+                        ...editingRule,
+                        vigencia: {
+                          ...editingRule.vigencia,
+                          validTo: e.target.value || undefined,
+                        },
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end space-x-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsRuleModalOpen(false);
+                    setEditingRule(null);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold hover:bg-slate-200 cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs cursor-pointer"
+                >
+                  Salvar Regra Fiscal
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

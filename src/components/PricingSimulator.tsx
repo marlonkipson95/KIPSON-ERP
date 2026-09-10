@@ -96,6 +96,7 @@ export const PricingSimulator: React.FC<PricingSimulatorProps> = ({
   // Feedback states
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [copiedSuccess, setCopiedSuccess] = useState(false);
+  const [addedToQuoteSuccess, setAddedToQuoteSuccess] = useState(false);
 
   // Custo líquido calculado
   const custoLiquidoCalculado = useMemo(() => {
@@ -234,6 +235,13 @@ export const PricingSimulator: React.FC<PricingSimulatorProps> = ({
     onSaveToStock(resultadoCalculado);
     setSavedSuccess(true);
     setTimeout(() => setSavedSuccess(false), 2500);
+  };
+
+  // Adicionar ao orçamento com feedback visual
+  const handleAddToQuote = () => {
+    onAddToQuote(resultadoCalculado, 1);
+    setAddedToQuoteSuccess(true);
+    setTimeout(() => setAddedToQuoteSuccess(false), 2500);
   };
 
   // Copiar resumo
@@ -1141,11 +1149,26 @@ export const PricingSimulator: React.FC<PricingSimulatorProps> = ({
 
             <button
               id="add-orcamento-btn"
-              onClick={() => onAddToQuote(resultadoCalculado, 1)}
-              className="w-full flex items-center justify-center space-x-1.5 py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-medium text-xs border border-slate-300 dark:border-slate-700 transition-colors cursor-pointer"
+              onClick={handleAddToQuote}
+              className={`w-full flex items-center justify-center space-x-1.5 py-2.5 px-3 rounded-xl font-medium text-xs border transition-colors cursor-pointer ${
+                addedToQuoteSuccess
+                  ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700'
+                  : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700'
+              }`}
             >
-              <PlusCircle className="h-4 w-4 text-emerald-500" />
-              <span>Adicionar ao Orçamento</span>
+              {addedToQuoteSuccess ? (
+                <>
+                  <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                  <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+                    Adicionado ao Orçamento com Sucesso!
+                  </span>
+                </>
+              ) : (
+                <>
+                  <PlusCircle className="h-4 w-4 text-emerald-500" />
+                  <span>Adicionar ao Orçamento</span>
+                </>
+              )}
             </button>
 
             <button

@@ -326,7 +326,12 @@ export const FiscalReceiptModal: React.FC<FiscalReceiptModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 animate-fadeIn">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 animate-fadeIn"
+    >
       {/* Estilo CSS rigoroso de impressão para não despadronizar a bobina térmica nem a folha A4 */}
       <style>
         {`

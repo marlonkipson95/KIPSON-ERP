@@ -52,6 +52,16 @@ export const UsersManager: React.FC = () => {
     e.preventDefault();
     if (!editingUser) return;
 
+    if (!editingUser.nome.trim()) {
+      alert('Por favor, informe o nome do usuário.');
+      return;
+    }
+
+    if (!editingUser.email.trim()) {
+      alert('Por favor, informe o e-mail do usuário.');
+      return;
+    }
+
     const exists = users.some((u) => u.id === editingUser.id);
     let updated: AppUser[];
     if (exists) {
@@ -225,7 +235,12 @@ export const UsersManager: React.FC = () => {
 
       {/* Modal de Criação / Edição de Usuário */}
       {isModalOpen && editingUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4">
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsModalOpen(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4"
+        >
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full max-w-lg rounded-2xl shadow-2xl p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center space-x-2">

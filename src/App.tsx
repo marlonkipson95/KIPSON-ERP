@@ -81,6 +81,7 @@ function ERPDashboard() {
     return {
       id: `ORC-${Date.now()}`,
       numero_orcamento: 'ORC-0001',
+      cliente: '',
       data_emissao: new Date().toISOString(),
       validadeDias: 10,
       dataValidade: new Date(Date.now() + 10 * 86400000).toISOString(),
@@ -291,6 +292,12 @@ function ERPDashboard() {
     });
 
     persistProducts(updated);
+    novosProdutos.forEach((novo) => {
+      const p = updated.find((item) => item.sku === novo.sku);
+      if (p) {
+        storageService.saveProductToBackend(p);
+      }
+    });
   };
 
   // Handler: Enviar item da NF-e direto para o Simulador
@@ -352,6 +359,7 @@ function ERPDashboard() {
             <GlobalSearch
               products={products}
               onSelectProduct={handleEditProduct}
+              onNavigateToTab={(tab) => setActiveTab(tab as ActiveTabType)}
             />
           )}
 
@@ -394,6 +402,7 @@ function ERPDashboard() {
 
           {activeTab === 'simulator' && (
             <PricingSimulator
+              key={simulatorProduct?.sku || 'new-product'}
               initialProduct={simulatorProduct}
               onSaveToStock={handleSaveToStock}
               onAddToQuote={handleAddToQuote}
