@@ -26,6 +26,7 @@ import {
   Menu,
   X,
   Sparkles,
+  CalendarClock,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -45,6 +46,7 @@ export type ActiveTabType =
   | 'fiscal_rules'
   | 'simulator'
   | 'tax_guide'
+  | 'tax_timeline'
   | 'reports'
   | 'company_settings'
   | 'users';
@@ -417,12 +419,12 @@ export const Header: React.FC<HeaderProps> = ({
                 id="menu-fiscal-btn"
                 onClick={() => setOpenDropdown(openDropdown === 'fiscal' ? null : 'fiscal')}
                 className={`flex items-center gap-1.5 h-8 px-2.5 xl:px-3 rounded-lg font-semibold transition-all cursor-pointer whitespace-nowrap ${
-                  isTabActiveInGroup(['nfe_manager', 'xml_nfe', 'fiscal_rules', 'simulator', 'tax_guide'])
+                  isTabActiveInGroup(['nfe_manager', 'xml_nfe', 'fiscal_rules', 'simulator', 'tax_guide', 'tax_timeline'])
                     ? 'bg-emerald-600 text-white shadow-xs'
                     : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
                 }`}
               >
-                <Scale className={`h-3.5 w-3.5 ${isTabActiveInGroup(['nfe_manager', 'xml_nfe', 'fiscal_rules', 'simulator', 'tax_guide']) ? 'text-white' : 'text-emerald-400'}`} />
+                <Scale className={`h-3.5 w-3.5 ${isTabActiveInGroup(['nfe_manager', 'xml_nfe', 'fiscal_rules', 'simulator', 'tax_guide', 'tax_timeline']) ? 'text-white' : 'text-emerald-400'}`} />
                 <span>Fiscal</span>
                 <ChevronDown
                   className={`h-3 w-3 text-slate-400 transition-transform duration-150 ${
@@ -434,8 +436,26 @@ export const Header: React.FC<HeaderProps> = ({
               {openDropdown === 'fiscal' && (
                 <div className="absolute left-0 mt-2 w-64 bg-slate-900/95 backdrop-blur-xl rounded-2xl border border-slate-800 shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-150">
                   <button
-                    onClick={() => handleSelectTab('nfe_manager')}
+                    onClick={() => handleSelectTab('tax_timeline')}
                     className={`w-full text-left px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs transition-colors cursor-pointer ${
+                      activeTab === 'tax_timeline'
+                        ? 'bg-emerald-600/20 text-emerald-400 font-bold border border-emerald-500/30'
+                        : 'text-slate-200 hover:bg-slate-800/80'
+                    }`}
+                  >
+                    <CalendarClock className="h-4 w-4 text-emerald-400 shrink-0" />
+                    <div>
+                      <div className="font-semibold text-slate-100 flex items-center gap-1.5">
+                        <span>Vigência & Linha do Tempo</span>
+                        <span className="text-[9px] bg-emerald-500/25 text-emerald-300 px-1 py-0.5 rounded font-mono font-bold">2026-2033</span>
+                      </div>
+                      <div className="text-[10px] text-slate-400">O que vigora hoje, futuro & tabelas CSV</div>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => handleSelectTab('nfe_manager')}
+                    className={`w-full text-left px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs transition-colors cursor-pointer mt-1 ${
                       activeTab === 'nfe_manager'
                         ? 'bg-emerald-600/20 text-emerald-400 font-bold border border-emerald-500/30'
                         : 'text-slate-200 hover:bg-slate-800/80'
@@ -889,6 +909,21 @@ export const Header: React.FC<HeaderProps> = ({
                 Fiscal & Tributação
               </div>
               <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => handleSelectTab('tax_timeline')}
+                  className={`p-2.5 rounded-xl flex items-center gap-2.5 text-left font-semibold border transition-all col-span-2 ${
+                    activeTab === 'tax_timeline'
+                      ? 'bg-emerald-600 text-white border-emerald-500 shadow-sm'
+                      : 'bg-emerald-950/30 hover:bg-emerald-900/40 text-emerald-300 border-emerald-800/60'
+                  }`}
+                >
+                  <CalendarClock className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <div className="flex items-center justify-between flex-1">
+                    <span>Vigência & Reforma (2026-2033)</span>
+                    <span className="text-[9px] bg-emerald-500/20 px-1.5 py-0.5 rounded font-mono font-bold">NOVO</span>
+                  </div>
+                </button>
+
                 <button
                   onClick={() => handleSelectTab('nfe_manager')}
                   className={`p-2.5 rounded-xl flex items-center gap-2.5 text-left font-semibold border transition-all ${

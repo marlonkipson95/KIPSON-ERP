@@ -34,11 +34,13 @@ import {
   Globe2,
   BookOpen,
   X,
+  CalendarClock,
 } from 'lucide-react';
+import { TaxTimelineView } from './TaxTimelineView';
 
 export const FiscalRulesManager: React.FC = () => {
   const [activeSubTab, setActiveSubTab] = useState<
-    'rules' | 'company' | 'uf_matrix' | 'catalogs' | 'audit' | 'test'
+    'rules' | 'company' | 'uf_matrix' | 'catalogs' | 'audit' | 'test' | 'timeline'
   >('rules');
 
   // Dados carregados do storageService
@@ -291,6 +293,19 @@ export const FiscalRulesManager: React.FC = () => {
           >
             <History className="h-4 w-4" />
             <span>Logs de Auditoria ({auditLogs.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveSubTab('timeline')}
+            className={`flex items-center space-x-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
+              activeSubTab === 'timeline'
+                ? 'bg-emerald-600 text-white shadow-xs'
+                : 'bg-emerald-950/40 text-emerald-300 border border-emerald-700/50 hover:bg-emerald-900/60'
+            }`}
+          >
+            <CalendarClock className="h-4 w-4 text-emerald-400" />
+            <span>Vigência Temporal & Tabelas CSV</span>
+            <span className="text-[9px] bg-emerald-500/25 px-1 py-0.5 rounded font-mono font-bold">2026-2033</span>
           </button>
         </div>
       </div>
@@ -866,6 +881,13 @@ export const FiscalRulesManager: React.FC = () => {
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* SUB-ABA: VIGÊNCIA TEMPORAL & TABELAS CSV */}
+      {activeSubTab === 'timeline' && (
+        <div className="space-y-4">
+          <TaxTimelineView />
         </div>
       )}
 

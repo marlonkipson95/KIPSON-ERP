@@ -62,7 +62,7 @@ export const INITIAL_TAX_RULES: TaxRule[] = [
     },
     vigencia: {
       validFrom: '2026-01-01',
-      validTo: '2033-12-31',
+      validTo: '2026-12-31',
     },
     tributos: {
       icms: {
@@ -93,34 +93,34 @@ export const INITIAL_TAX_RULES: TaxRule[] = [
       cbs: {
         aplicavel: true,
         cClassTrib: '000001',
-        aliquota: 8.8,
+        aliquota: 0.9,
         reducaoBasePct: 0,
         regime: 'PADRAO',
-        observacoes: 'Projeção preliminar da CBS (EC 132/23)',
+        observacoes: 'Alíquota oficial de teste de 0,9% compensável com PIS/COFINS (Art. 125 ADCT / EC 132/23)',
       },
       ibs: {
         aplicavel: true,
         cClassTrib: '000001',
-        aliquotaEstadual: 15.0,
-        aliquotaMunicipal: 2.7,
-        aliquotaTotal: 17.7,
+        aliquotaEstadual: 0.05,
+        aliquotaMunicipal: 0.05,
+        aliquotaTotal: 0.1,
         reducaoBasePct: 0,
         regime: 'PADRAO',
-        observacoes: 'Projeção preliminar do IBS subnacional (EC 132/23)',
+        observacoes: 'Alíquota oficial de teste de 0,1% recolhida pela União e compensável (Art. 125 ADCT / EC 132/23)',
       },
       is: {
         aplicavel: false,
         aliquota: 0,
       },
     },
-    legislacaoFonte: 'RICMS/SP Dec. 45.490/00 e EC 132/23',
+    legislacaoFonte: 'RICMS/SP Dec. 45.490/00 e EC 132/23 (Art. 125 ADCT)',
   },
 
-  // 2. Regra Venda Interestadual Sudeste/Sul para Não Contribuinte (DIFAL)
+  // 2. Regra Venda Interestadual Sudeste/Sul para Não Contribuinte (DIFAL) - Fase 2026
   {
     id: 'REGRA-INTEREST-DIFAL-RJ',
-    nome: 'Venda Interestadual SP -> RJ Consumidor Final',
-    descricao: 'Aplicação de alíquota interestadual de 12% com apuração de DIFAL para o RJ',
+    nome: 'Venda Interestadual SP -> RJ Consumidor Final (2026)',
+    descricao: 'Aplicação de alíquota interestadual de 12% com apuração de DIFAL para o RJ e CBS/IBS teste',
     status: 'ATIVO',
     prioridade: 2,
     fonte: 'REGRA_CONFIGURADA',
@@ -146,6 +146,7 @@ export const INITIAL_TAX_RULES: TaxRule[] = [
     },
     vigencia: {
       validFrom: '2026-01-01',
+      validTo: '2026-12-31',
     },
     tributos: {
       icms: {
@@ -176,14 +177,14 @@ export const INITIAL_TAX_RULES: TaxRule[] = [
       },
       cbs: {
         aplicavel: true,
-        aliquota: 8.8,
+        aliquota: 0.9,
       },
       ibs: {
         aplicavel: true,
-        aliquotaTotal: 17.7,
+        aliquotaTotal: 0.1,
       },
     },
-    legislacaoFonte: 'Convênio ICMS 236/2021 e EC 87/2015',
+    legislacaoFonte: 'Convênio ICMS 236/2021 e EC 132/23 (Art. 125 ADCT)',
   },
 
   // 3. Regra Cesta Básica Nacional (Alíquota Zero CBS/IBS + Isenção ICMS)
@@ -316,31 +317,33 @@ export const INITIAL_TAX_RULES: TaxRule[] = [
       },
       cbs: {
         aplicavel: true,
-        aliquota: 3.52, // 8.8 * 0.40
+        aliquota: 0.36, // 0.90 * 0.40 (Redução de 60% sobre a alíquota teste de 0,9%)
         reducaoBasePct: 60.0,
         regime: 'REDUZIDO_60',
+        observacoes: 'CBS teste de 0,9% com redução constitucional de 60% para medicamentos',
       },
       ibs: {
         aplicavel: true,
-        aliquotaTotal: 7.08, // 17.7 * 0.40
-        aliquotaEstadual: 6.0,
-        aliquotaMunicipal: 1.08,
+        aliquotaTotal: 0.04, // 0.10 * 0.40 (Redução de 60% sobre o IBS teste de 0,1%)
+        aliquotaEstadual: 0.02,
+        aliquotaMunicipal: 0.02,
         reducaoBasePct: 60.0,
         regime: 'REDUZIDO_60',
+        observacoes: 'IBS teste de 0,1% com redução constitucional de 60%',
       },
       is: {
         aplicavel: false,
         aliquota: 0,
       },
     },
-    legislacaoFonte: 'EC 132/23 Art. 9º, § 2º (Saúde Humana e Medicamentos)',
+    legislacaoFonte: 'EC 132/23 Art. 9º, § 2º (Saúde Humana e Medicamentos) e Art. 125 ADCT',
   },
 
-  // 5. Regra Bebidas Alcoólicas / Seletivo
+  // 5. Regra Bebidas Alcoólicas - Fase 2026
   {
     id: 'REGRA-BEBIDAS-SELETIVO',
-    nome: 'Bebidas Alcoólicas - Regime Geral + Imposto Seletivo',
-    descricao: 'Tributação padrão com incidência do Imposto Seletivo sobre bens prejudiciais',
+    nome: 'Bebidas Alcoólicas - Circulação Interna SP (2026)',
+    descricao: 'Tributação atual com ICMS 25% e alíquotas teste CBS/IBS (Imposto Seletivo entra apenas em 2027)',
     status: 'ATIVO',
     prioridade: 3,
     fonte: 'LEGISLACAO',
@@ -362,6 +365,7 @@ export const INITIAL_TAX_RULES: TaxRule[] = [
     },
     vigencia: {
       validFrom: '2026-01-01',
+      validTo: '2026-12-31',
     },
     tributos: {
       icms: {
@@ -390,26 +394,26 @@ export const INITIAL_TAX_RULES: TaxRule[] = [
       },
       cbs: {
         aplicavel: true,
-        aliquota: 8.8,
+        aliquota: 0.9,
       },
       ibs: {
         aplicavel: true,
-        aliquotaTotal: 17.7,
+        aliquotaTotal: 0.1,
       },
       is: {
-        aplicavel: true,
-        aliquota: 10.0,
-        observacoes: 'Imposto Seletivo previsto no Art. 153, VIII da CF',
+        aplicavel: false, // Em 2026 o Imposto Seletivo ainda não é cobrado
+        aliquota: 0,
+        observacoes: 'Imposto Seletivo entra em vigor apenas a partir de 01/01/2027',
       },
     },
-    legislacaoFonte: 'EC 132/23 Art. 153, VIII (Imposto Seletivo)',
+    legislacaoFonte: 'RICMS/SP e EC 132/23 (Art. 125 ADCT)',
   },
 
   // 6. Regra ICMS-ST para Autopeças e Acessórios
   {
     id: 'REGRA-AUTOPECAS-ST',
     nome: 'Autopeças - Substituição Tributária (ICMS-ST)',
-    descricao: 'Aplicação de MVA ajustada com retenção de ICMS por Substituição Tributária',
+    descricao: 'Aplicação de MVA ajustada com retenção de ICMS por Substituição Tributária e CBS/IBS teste',
     status: 'ATIVO',
     prioridade: 2,
     fonte: 'REGRA_CONFIGURADA',
@@ -434,6 +438,7 @@ export const INITIAL_TAX_RULES: TaxRule[] = [
     },
     vigencia: {
       validFrom: '2026-01-01',
+      validTo: '2026-12-31',
     },
     tributos: {
       icms: {
@@ -461,14 +466,82 @@ export const INITIAL_TAX_RULES: TaxRule[] = [
       },
       cbs: {
         aplicavel: true,
-        aliquota: 8.8,
+        aliquota: 0.9,
       },
       ibs: {
         aplicavel: true,
-        aliquotaTotal: 17.7,
+        aliquotaTotal: 0.1,
       },
     },
-    legislacaoFonte: 'Convênio ICMS 142/2018 e Protocolo ICMS Autopeças',
+    legislacaoFonte: 'Convênio ICMS 142/2018 e EC 132/23 (Art. 125 ADCT)',
+  },
+
+  // 7. REGRA FUTURA PROGRAMADA (Vigência a partir de 01/01/2027) - CBS Plena e PIS/COFINS Extintos
+  {
+    id: 'REGRA-FUTURA-2027-INFO-SP',
+    nome: '[FUTURA 2027] Informática SP - CBS Plena e Extinção PIS/COFINS',
+    descricao: 'Regra programada para entrar em vigor em 01/01/2027. O sistema não a aplicará antes dessa data.',
+    status: 'ATIVO',
+    prioridade: 1,
+    fonte: 'LEGISLACAO',
+    dataCriacao: '2026-01-01',
+    dataAlteracao: '2026-01-01',
+    produto: {
+      ncm: '8471',
+      descricao: 'Máquinas de processamento de dados',
+    },
+    operacao: {
+      tipoOperacao: 'VENDA',
+    },
+    localizacao: {
+      ufOrigem: 'SP',
+      ufDestino: 'SP',
+    },
+    contribuinte: {},
+    classificacao: {
+      cClassTrib: '000001',
+    },
+    vigencia: {
+      validFrom: '2027-01-01',
+      validTo: '2028-12-31',
+    },
+    tributos: {
+      icms: {
+        aplicavel: true,
+        aliquotaInterna: 18.0,
+      },
+      pis: {
+        aplicavel: false,
+        aliquota: 0,
+        observacoes: 'PIS extinto em 31/12/2026',
+      },
+      cofins: {
+        aplicavel: false,
+        aliquota: 0,
+        observacoes: 'COFINS extinta em 31/12/2026',
+      },
+      ipi: {
+        aplicavel: false,
+        aliquota: 0,
+        observacoes: 'IPI com alíquota zero para bens fora da ZFM',
+      },
+      cbs: {
+        aplicavel: true,
+        aliquota: 8.8,
+        cClassTrib: '000001',
+        observacoes: 'CBS plena federal em vigor',
+      },
+      ibs: {
+        aplicavel: true,
+        aliquotaTotal: 0.1,
+        observacoes: 'IBS em fase residual de 0,1% em 2027 e 2028',
+      },
+      is: {
+        aplicavel: false,
+        aliquota: 0,
+      },
+    },
+    legislacaoFonte: 'Art. 126 do ADCT da CF/88 (EC 132/2023)',
   },
 ];
 

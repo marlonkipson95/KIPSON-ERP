@@ -14,6 +14,7 @@ import {
   round2,
 } from '../utils/calculator';
 import { calculateTaxes } from '../utils/taxEngine';
+import { getTemporalTaxReference } from '../utils/taxTemporalEngine';
 import { NCM_DATABASE, searchNcms, findNcm, formatNcm, normalizeNcm } from '../data/ncms';
 import {
   Percent,
@@ -34,6 +35,7 @@ import {
   ChevronUp,
   Sparkles,
   RefreshCw,
+  CalendarClock,
 } from 'lucide-react';
 
 interface PricingSimulatorProps {
@@ -82,12 +84,19 @@ export const PricingSimulator: React.FC<PricingSimulatorProps> = ({
       : 3800
   );
 
-  // Alíquotas
+  // Data de simulação fiscal (padrão hoje ou ano de teste 2026)
+  const [dataSimulacao, setDataSimulacao] = useState<string>('2026-09-10');
+
+  // Alíquotas baseadas na temporalidade da reforma
+  const initialTempRef = useMemo(() => {
+    return getTemporalTaxReference(dataSimulacao, initialProduct?.ncm || ncm || '8471.30.12');
+  }, [dataSimulacao, initialProduct?.ncm, ncm]);
+
   const [aliquotaCbs, setAliquotaCbs] = useState<number>(
-    initialProduct?.tributos_unitarios.aliquota_cbs_pct ?? 8.8
+    initialProduct?.tributos_unitarios.aliquota_cbs_pct ?? initialTempRef.cbs.aliquota
   );
   const [aliquotaIbs, setAliquotaIbs] = useState<number>(
-    initialProduct?.tributos_unitarios.aliquota_ibs_pct ?? 17.7
+    initialProduct?.tributos_unitarios.aliquota_ibs_pct ?? initialTempRef.ibs.aliquotaTotal
   );
   const [aliquotaIpi, setAliquotaIpi] = useState<number>(
     initialProduct?.tributos_unitarios.aliquota_ipi_pct ?? 0.0
@@ -153,7 +162,7 @@ export const PricingSimulator: React.FC<PricingSimulatorProps> = ({
   const [isAuditOpen, setIsAuditOpen] = useState(false);
   const [syncTaxSuccess, setSyncTaxSuccess] = useState(false);
 
-  // Apuração do Motor Central em tempo real
+  // Apuração do Motor Central em tempo real com vigência temporal
   const centralTaxResult: TaxCalculationResult = useMemo(() => {
     return calculateTaxes({
       originState: ufOrigem,
@@ -162,6 +171,7 @@ export const PricingSimulator: React.FC<PricingSimulatorProps> = ({
       operationType: 'VENDA',
       consumerFinal: isConsumidorFinal,
       isContribuinteIcms: isContribuinteIcms,
+      currentDate: dataSimulacao,
       values: {
         valorOperacao: resultadoCalculado.precificacao.preco_venda_final,
         quantidade: 1,
@@ -173,6 +183,7 @@ export const PricingSimulator: React.FC<PricingSimulatorProps> = ({
     ncm,
     isConsumidorFinal,
     isContribuinteIcms,
+    dataSimulacao,
     resultadoCalculado.precificacao.preco_venda_final,
   ]);
 
@@ -817,6 +828,79 @@ export const PricingSimulator: React.FC<PricingSimulatorProps> = ({
               </div>
             </div>
 
+            {/* Barra de Simulação Temporal (Vigência Reforma Tributária) */}
+            <div className="mb-3 p-2.5 rounded-xl bg-slate-900/60 border border-slate-800 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div className="flex items-center gap-1.5 text-slate-300 font-semibold">
+                  <CalendarClock className="h-3.5 w-3.5 text-emerald-400" />
+                  <span>Data da Operação & Vigência Constitucional:</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="date"
+                    value={dataSimulacao}
+                    onChange={(e) => setDataSimulacao(e.target.value)}
+                    className="px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-slate-100 font-mono text-[11px]"
+                  />
+                </div>
+              </div>
+
+              {/* Botões rápidos por Fase da Reforma */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setDataSimulacao('2026-09-10')}
+                  className={`px-2 py-1 rounded-lg border text-left cursor-pointer transition-colors ${
+                    dataSimulacao.startsWith('2026')
+                      ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold'
+                      : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <span className="block font-bold">🟢 2026 (Teste)</span>
+                  <span className="text-[10px] text-slate-400">CBS 0,9% • IBS 0,1%</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setDataSimulacao('2027-06-01')}
+                  className={`px-2 py-1 rounded-lg border text-left cursor-pointer transition-colors ${
+                    dataSimulacao.startsWith('2027') || dataSimulacao.startsWith('2028')
+                      ? 'bg-blue-500/20 border-blue-500 text-blue-300 font-bold'
+                      : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <span className="block font-bold">🔵 2027-2028</span>
+                  <span className="text-[10px] text-slate-400">CBS 8,8% • Fim PIS</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setDataSimulacao('2029-06-01')}
+                  className={`px-2 py-1 rounded-lg border text-left cursor-pointer transition-colors ${
+                    parseInt(dataSimulacao.slice(0, 4)) >= 2029 && parseInt(dataSimulacao.slice(0, 4)) <= 2032
+                      ? 'bg-amber-500/20 border-amber-500 text-amber-300 font-bold'
+                      : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <span className="block font-bold">🟡 2029-2032</span>
+                  <span className="text-[10px] text-slate-400">Transição ICMS/IBS</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setDataSimulacao('2033-01-01')}
+                  className={`px-2 py-1 rounded-lg border text-left cursor-pointer transition-colors ${
+                    parseInt(dataSimulacao.slice(0, 4)) >= 2033
+                      ? 'bg-purple-500/20 border-purple-500 text-purple-300 font-bold'
+                      : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <span className="block font-bold">🟣 2033+ (Pleno)</span>
+                  <span className="text-[10px] text-slate-400">CBS 8,8% • IBS 17,7%</span>
+                </button>
+              </div>
+            </div>
+
             {/* Seletores de Contexto da Operação */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4 text-xs">
               <div>
@@ -886,14 +970,14 @@ export const PricingSimulator: React.FC<PricingSimulatorProps> = ({
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 {centralTaxResult.isEstimated
-                  ? 'Alíquotas de CBS/IBS projetadas com base na EC 132/23 e matriz CONFAZ.'
+                  ? 'Alíquotas de CBS/IBS vigentes para a data selecionada conforme a EC 132/23.'
                   : `Regra com validade ${centralTaxResult.validFrom || 'vigente'} prioritária homologada.`}
               </p>
 
               {/* Botão de sincronização rápida das alíquotas com os campos de precificação */}
               <div className="mt-2.5 pt-2 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between">
                 <span className="text-[11px] text-slate-600 dark:text-slate-300">
-                  Sugerido: CBS {centralTaxResult.cbs.aliquota ?? 8.8}% • IBS {centralTaxResult.ibs.aliquota ?? 17.7}% • IPI {centralTaxResult.ipi.aliquota ?? 0}%
+                  Sugerido: CBS {centralTaxResult.cbs.aliquota ?? 0.9}% • IBS {centralTaxResult.ibs.aliquota ?? 0.1}% • IPI {centralTaxResult.ipi.aliquota ?? 0}%
                 </span>
                 <button
                   type="button"

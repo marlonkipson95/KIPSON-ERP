@@ -12,6 +12,7 @@ import {
 import { storageService } from '../services/storageService';
 import { formatCurrencyBRL } from '../utils/calculator';
 import { DEFAULT_PIX_KEY } from '../utils/pixPayload';
+import { getTemporalTaxReference } from '../utils/taxTemporalEngine';
 import {
   ShoppingCart,
   Plus,
@@ -188,14 +189,15 @@ export const SalesManager: React.FC<SalesManagerProps> = ({
     const precoEfetivo = precoVenda - desc;
     const subtotal = precoEfetivo * qty;
 
+    const tempRef = getTemporalTaxReference(new Date(), product.ncm);
     const aliqCbs =
       product.reforma_tributaria?.aliquota_cbs_pct ??
       product.tributos_unitarios?.aliquota_cbs_pct ??
-      8.8;
+      tempRef.cbs.aliquota;
     const aliqIbs =
       product.reforma_tributaria?.aliquota_ibs_pct ??
       product.tributos_unitarios?.aliquota_ibs_pct ??
-      17.7;
+      tempRef.ibs.aliquotaTotal;
     const aliqIpi =
       product.reforma_tributaria?.aliquota_ipi_pct ??
       product.tributos_unitarios?.aliquota_ipi_pct ??
@@ -600,7 +602,7 @@ export const SalesManager: React.FC<SalesManagerProps> = ({
                             </span>
                             <span>•</span>
                             <span className="text-slate-500">
-                              CBS: {p.reforma_tributaria?.aliquota_cbs_pct ?? p.tributos_unitarios?.aliquota_cbs_pct ?? 8.8}% | IBS: {p.reforma_tributaria?.aliquota_ibs_pct ?? p.tributos_unitarios?.aliquota_ibs_pct ?? 17.7}%
+                              CBS: {p.reforma_tributaria?.aliquota_cbs_pct ?? p.tributos_unitarios?.aliquota_cbs_pct ?? 0.9}% | IBS: {p.reforma_tributaria?.aliquota_ibs_pct ?? p.tributos_unitarios?.aliquota_ibs_pct ?? 0.1}%
                             </span>
                           </div>
                         </div>

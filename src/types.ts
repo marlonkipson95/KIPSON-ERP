@@ -387,6 +387,26 @@ export interface TaxCalculationResult {
   cbs: TaxItemDetail;
   ibs: TaxItemDetail & { aliquotaEstadual?: number; aliquotaMunicipal?: number };
   is: TaxItemDetail;
+
+  // Enriquecimento com Motor de Vigência e IBPT (Lei 12.741/12 & EC 132/23)
+  faseTransicao?: string;
+  vigenciaFase?: string;
+  ibpt?: {
+    aliquotaFederal: number;
+    aliquotaEstadual: number;
+    aliquotaMunicipal: number;
+    aliquotaTotal: number;
+    valorTotal: number;
+    textoTransparencia: string;
+    versaoIBPT: string;
+  };
+  alertasVigencia?: Array<{
+    id: string;
+    titulo: string;
+    mensagem: string;
+    urgencia: string;
+    diasRestantes: number;
+  }>;
 }
 
 export interface Custos {

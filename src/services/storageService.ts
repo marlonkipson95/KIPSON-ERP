@@ -59,6 +59,12 @@ import {
   DEFAULT_PRINT_CONFIG,
   INITIAL_QUOTES_LIST,
 } from '../data/initialCrmAndErpData';
+import {
+  IbptMetadata,
+  IbptTaxEntry,
+  INITIAL_IBPT_METADATA,
+  DEFAULT_IBPT_ENTRIES,
+} from '../utils/ibptEngine';
 import { fetchWithAuth } from './apiClient';
 
 export interface FiscalStorageAdapter {
@@ -159,6 +165,17 @@ export interface FiscalStorageAdapter {
   loadUsers(): AppUser[];
   saveUsers(users: AppUser[]): void;
 
+  // Gestão de Transparência Fiscal (IBPT)
+  loadIbptMetadata(): IbptMetadata;
+  saveIbptMetadata(metadata: IbptMetadata): void;
+  loadIbptEntries(): IbptTaxEntry[];
+  saveIbptEntries(entries: IbptTaxEntry[]): void;
+
+  // Backup e Histórico de Tabelas Importadas
+  saveTableBackup(tipo: string, dadosAnteriores: unknown, descricao: string): void;
+  loadTableBackups(): Array<{ id: string; tipo: string; dataHora: string; descricao: string; dados: unknown }>;
+  restoreTableBackup(backupId: string): boolean;
+
   // Backup e Migração
   exportBackup(): string;
   importBackup(jsonData: string): boolean;
@@ -191,6 +208,9 @@ const STORAGE_KEYS = {
   BRANDS: 'brands_v1',
   PRINT_CONFIG: 'quotationPrintConfig_v1',
   USERS: 'app_users_v1',
+  IBPT_METADATA: 'ibpt_metadata_v1',
+  IBPT_ENTRIES: 'ibpt_entries_v1',
+  TABLE_BACKUPS: 'tax_table_backups_v1',
 };
 
 class LocalStorageFiscalAdapter implements FiscalStorageAdapter {
@@ -985,6 +1005,118 @@ class LocalStorageFiscalAdapter implements FiscalStorageAdapter {
     } catch (err) {
       console.error('[StorageService] Erro ao salvar usuários:', err);
     }
+  }
+
+  // --- IBPT (Lei 12.741/2012) ---
+  loadIbptMetadata(): IbptMetadata {
+    try {
+      const data = localStorage.getItem(STORAGE_KEYS.IBPT_METADATA);
+      if (data) {
+        return JSON.parse(data);
+      }
+    } catch (err) {
+      console.error('[StorageService] Erro ao carregar metadados IBPT:', err);
+    }
+    return INITIAL_IBPT_METADATA;
+  }
+
+  saveIbptMetadata(metadata: IbptMetadata): void {
+    try {
+      localStorage.setItem(STORAGE_KEYS.IBPT_METADATA, JSON.stringify(metadata));
+    } catch (err) {
+      console.error('[StorageService] Erro ao salvar metadados IBPT:', err);
+    }
+  }
+
+  loadIbptEntries(): IbptTaxEntry[] {
+    try {
+      const data = localStorage.getItem(STORAGE_KEYS.IBPT_ENTRIES);
+      if (data) {
+        const parsed = JSON.parse(data);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed;
+        }
+      }
+    } catch (err) {
+      console.error('[StorageService] Erro ao carregar alíquotas IBPT:', err);
+    }
+    return DEFAULT_IBPT_ENTRIES;
+  }
+
+  saveIbptEntries(entries: IbptTaxEntry[]): void {
+    try {
+      localStorage.setItem(STORAGE_KEYS.IBPT_ENTRIES, JSON.stringify(entries));
+    } catch (err) {
+      console.error('[StorageService] Erro ao salvar alíquotas IBPT:', err);
+    }
+  }
+
+  // --- Histórico e Backup de Tabelas Importadas ---
+  saveTableBackup(tipo: string, dadosAnteriores: unknown, descricao: string): void {
+    try {
+      const backups = this.loadTableBackups();
+      const novoBackup = {
+        id: `BCK-${tipo}-${Date.now()}`,
+        tipo,
+        dataHora: new Date().toISOString(),
+        descricao,
+        dados: dadosAnteriores,
+      };
+      const atualizados = [novoBackup, ...backups.slice(0, 9)]; // Mantém até 10 versões de backup
+      localStorage.setItem(STORAGE_KEYS.TABLE_BACKUPS, JSON.stringify(atualizados));
+    } catch (err) {
+      console.error('[StorageService] Erro ao salvar backup de tabela fiscal:', err);
+    }
+  }
+
+  loadTableBackups(): Array<{ id: string; tipo: string; dataHora: string; descricao: string; dados: unknown }> {
+    try {
+      const data = localStorage.getItem(STORAGE_KEYS.TABLE_BACKUPS);
+      if (data) {
+        const parsed = JSON.parse(data);
+        if (Array.isArray(parsed)) {
+          return parsed;
+        }
+      }
+    } catch (err) {
+      console.error('[StorageService] Erro ao carregar backups de tabelas:', err);
+    }
+    return [];
+  }
+
+  restoreTableBackup(backupId: string): boolean {
+    try {
+      const backups = this.loadTableBackups();
+      const bck = backups.find((b) => b.id === backupId);
+      if (!bck) return false;
+
+      if (bck.tipo === 'IBPT') {
+        if (bck.dados && typeof bck.dados === 'object') {
+          const d = bck.dados as { metadata?: IbptMetadata; entries?: IbptTaxEntry[] };
+          if (d.metadata) this.saveIbptMetadata(d.metadata);
+          if (d.entries) this.saveIbptEntries(d.entries);
+          return true;
+        }
+      } else if (bck.tipo === 'NCM') {
+        if (Array.isArray(bck.dados)) {
+          this.saveNcms(bck.dados as NcmEntry[]);
+          return true;
+        }
+      } else if (bck.tipo === 'UF_MATRIX') {
+        if (Array.isArray(bck.dados)) {
+          this.saveUfRates(bck.dados as UfTaxRateEntry[]);
+          return true;
+        }
+      } else if (bck.tipo === 'TAX_RULES') {
+        if (Array.isArray(bck.dados)) {
+          this.saveTaxRules(bck.dados as TaxRule[]);
+          return true;
+        }
+      }
+    } catch (err) {
+      console.error('[StorageService] Erro ao restaurar backup fiscal:', err);
+    }
+    return false;
   }
 
   exportBackup(): string {

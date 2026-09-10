@@ -17,7 +17,9 @@ import { Header, ActiveTabType } from './components/Header';
 import { PricingSimulator } from './components/PricingSimulator';
 import { StockManager } from './components/StockManager';
 import { OrderQuoteBuilder } from './components/OrderQuoteBuilder';
+import { getTemporalTaxReference } from './utils/taxTemporalEngine';
 import { TaxReformGuide } from './components/TaxReformGuide';
+import { TaxTimelineView } from './components/TaxTimelineView';
 import { NfeXmlImporter } from './components/NfeXmlImporter';
 import { FiscalRulesManager } from './components/FiscalRulesManager';
 import { SalesManager } from './components/SalesManager';
@@ -232,35 +234,49 @@ function ERPDashboard() {
 
   // Handler: Criar novo produto do zero no simulador
   const handleAddNewProductClick = () => {
+    const defaultNcm = '8471.30.12';
+    const tempRef = getTemporalTaxReference(new Date(), defaultNcm);
+    const aliqCbs = tempRef.cbs.aliquota;
+    const aliqIbs = tempRef.ibs.aliquotaTotal;
+    const precoCusto = 100.0;
+    const margem = 0.20;
+    const somaTrib = (aliqCbs + aliqIbs) / 100;
+    const divisor = Math.max(0.01, 1 - margem - somaTrib);
+    const precoVenda = Math.round((precoCusto / divisor) * 100) / 100;
+    const vCbs = Math.round(precoVenda * (aliqCbs / 100) * 100) / 100;
+    const vIbs = Math.round(precoVenda * (aliqIbs / 100) * 100) / 100;
+    const totalImpostos = Math.round((vCbs + vIbs) * 100) / 100;
+    const lucro = Math.round((precoVenda - precoCusto - totalImpostos) * 100) / 100;
+
     setSimulatorProduct({
       sku: `PROD-${Math.floor(100 + Math.random() * 900)}`,
       descricao: '',
-      ncm: '8471.30.12',
+      ncm: defaultNcm,
       quantidade_estoque: 10,
       custos: {
-        preco_compra_bruto: 100.0,
-        custo_liquido_unitario: 100.0,
+        preco_compra_bruto: precoCusto,
+        custo_liquido_unitario: precoCusto,
       },
       tributos_unitarios: {
-        aliquota_cbs_pct: 8.8,
-        valor_cbs_reais: 11.97,
-        aliquota_ibs_pct: 17.7,
-        valor_ibs_reais: 24.07,
+        aliquota_cbs_pct: aliqCbs,
+        valor_cbs_reais: vCbs,
+        aliquota_ibs_pct: aliqIbs,
+        valor_ibs_reais: vIbs,
         aliquota_ipi_pct: 0.0,
         valor_ipi_reais: 0.0,
-        total_impostos_reais: 36.04,
+        total_impostos_reais: totalImpostos,
       },
       precificacao: {
         modo_utilizado: 'MARGEM_ALVO',
-        preco_venda_final: 136.0,
-        lucro_unitario_reais: 27.2,
+        preco_venda_final: precoVenda,
+        lucro_unitario_reais: lucro,
         margem_lucro_real_pct: 20.0,
       },
       visao_estoque_consolidada: {
-        valor_total_custo_bruto: 1000.0,
-        valor_total_custo_liquido: 1000.0,
-        faturamento_estimado_total: 1360.0,
-        lucro_total_estimado: 272.0,
+        valor_total_custo_bruto: precoCusto * 10,
+        valor_total_custo_liquido: precoCusto * 10,
+        faturamento_estimado_total: precoVenda * 10,
+        lucro_total_estimado: lucro * 10,
       },
     });
     setActiveTab('simulator');
@@ -410,6 +426,8 @@ function ERPDashboard() {
           )}
 
           {activeTab === 'fiscal_rules' && <FiscalRulesManager />}
+
+          {activeTab === 'tax_timeline' && <TaxTimelineView />}
 
           {activeTab === 'tax_guide' && <TaxReformGuide />}
 

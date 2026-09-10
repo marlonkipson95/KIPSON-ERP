@@ -19,24 +19,30 @@ export interface TaxReferenceVersion {
   effectiveDateStart: string;
   effectiveDateEnd?: string;
   description: string;
-  cbsStandardReferenceRate: number; // Alíquota de referência federal preliminar projetada
-  ibsStandardReferenceRate: number; // Alíquota de referência subnacional preliminar projetada
+  cbsStandardReferenceRate: number; // Alíquota oficial de teste de 2026 (0.9%)
+  ibsStandardReferenceRate: number; // Alíquota oficial de teste de 2026 (0.1%)
+  cbsStandardFullRate?: number; // Projeção plena para 2033 (8.8%)
+  ibsStandardFullRate?: number; // Projeção plena para 2033 (17.7%)
   legalBasis: string;
   disclaimer: string;
 }
 
 /**
- * Parâmetros de referência vigentes da Reforma Tributária
+ * Parâmetros de referência vigentes da Reforma Tributária (Ano de Teste 2026)
+ * Conforme Art. 125 do ADCT da CF/88 (EC 132/2023)
  */
 export const CURRENT_TAX_VERSION: TaxReferenceVersion = {
-  version: '2026.1-EC132',
+  version: '2026.1-EC132-TESTE',
   effectiveDateStart: '2026-01-01',
-  description: 'Parâmetros de Projeção Preliminar da Reforma do Consumo (EC 132/2023)',
-  cbsStandardReferenceRate: 8.8,
-  ibsStandardReferenceRate: 17.7,
-  legalBasis: 'Emenda Constitucional nº 132/2023 e PLP 68/2024',
+  effectiveDateEnd: '2026-12-31',
+  description: 'Fase de Teste Constitucional da Reforma do Consumo (Art. 125 ADCT / EC 132/2023)',
+  cbsStandardReferenceRate: 0.9, // Alíquota oficial de teste (compensável contra PIS/COFINS)
+  ibsStandardReferenceRate: 0.1, // Alíquota oficial de teste (recolhida pela União)
+  cbsStandardFullRate: 8.8,      // Projeção estimada para a fase plena (2033)
+  ibsStandardFullRate: 17.7,     // Projeção estimada para a fase plena (2033)
+  legalBasis: 'Art. 125 do ADCT da CF/88 (EC 132/2023) e PLP 68/2024',
   disclaimer:
-    'Estimativas preliminares com fins de planejamento e formação de preços. Não constituem apuração fiscal definitiva.',
+    'Em 2026, vigoram as alíquotas de teste compensatórias: CBS 0,9% e IBS 0,1%. As alíquotas plenas de 8,8% e 17,7% são estimativas para a conclusão da transição em 2033.',
 };
 
 export type TaxRegimeType =
@@ -452,6 +458,11 @@ import {
   TaxSourceType,
 } from '../types';
 import { storageService } from '../services/storageService';
+import {
+  getTemporalTaxReference,
+  calculateVigenciaAlerts,
+} from './taxTemporalEngine';
+import { calculateIbptEstimate } from './ibptEngine';
 
 export interface CalculateTaxesOptions {
   rules?: TaxRule[];
@@ -473,7 +484,7 @@ export function calculateTaxes(
   const ufRates = options?.ufRates || storageService.loadUfRates();
 
   const cleanNcm = (context.ncm || '').replace(/\D/g, '');
-  const currentDate = context.date || new Date().toISOString().split('T')[0];
+  const currentDate = context.date || (context as any).currentDate || new Date().toISOString().split('T')[0];
 
   const values = context.values || { valorOperacao: 0 };
   const baseCalculo = round2(
@@ -594,9 +605,19 @@ export function calculateTaxes(
   const warnings: string[] = [];
   const explanationSteps: Array<{ title: string; detail: string; valueStr: string }> = [];
 
+  // Obtenção da referência temporal e fase constitucional oficial da Reforma
+  const temporalRef = getTemporalTaxReference(currentDate, cleanNcm, false);
+
+  if (temporalRef.seguranca.regraBloqueada) {
+    warnings.push(`TRAVA DE SEGURANÇA FISCAL: ${temporalRef.seguranca.motivoBloqueio}`);
+  }
+  if (temporalRef.seguranca.avisos.length > 0) {
+    warnings.push(...temporalRef.seguranca.avisos);
+  }
+
   explanationSteps.push({
-    title: 'Contexto da Operação Fiscal',
-    detail: `Origem: ${context.originState} -> Destino: ${context.destinationState} | Operação: ${context.operationType} | CFOP: ${context.cfop || 'Não informado'} | NCM: ${context.ncm || 'Não informado'} | Consumidor Final: ${context.consumerFinal ? 'Sim' : 'Não'} | Contribuinte: ${context.isContribuinteIcms ? 'Sim' : 'Não'} | Data: ${currentDate}`,
+    title: 'Contexto da Operação Fiscal & Fase Constitucional',
+    detail: `Origem: ${context.originState} -> Destino: ${context.destinationState} | Operação: ${context.operationType} | CFOP: ${context.cfop || 'Não informado'} | NCM: ${context.ncm || 'Não informado'} | Data: ${currentDate} [${temporalRef.phase.titulo}]`,
     valueStr: `Base R$ ${baseCalculo.toFixed(2)}`,
   });
 
@@ -614,7 +635,7 @@ export function calculateTaxes(
     });
   } else {
     warnings.push(
-      'Nenhuma regra fiscal específica cadastrada para esta combinação de NCM/UF. Os valores da Reforma Tributária representam projeções preliminares.'
+      'Nenhuma regra fiscal específica cadastrada para esta combinação de NCM/UF. Foram aplicados os parâmetros oficiais vigentes para a data da operação.'
     );
   }
 
@@ -630,7 +651,12 @@ export function calculateTaxes(
   let icmsStatus = 'NÃO DETERMINADO';
   let icmsExplicacao = '';
 
-  if (matchedRule?.tributos.icms) {
+  if (temporalRef.icms.extinto) {
+    icmsAliquota = 0;
+    icmsValor = 0;
+    icmsStatus = 'EXTINTO PELA REFORMA';
+    icmsExplicacao = temporalRef.icms.descricao;
+  } else if (matchedRule?.tributos.icms) {
     const icmsConf = matchedRule.tributos.icms;
     if (icmsConf.isento) {
       icmsAliquota = 0;
@@ -652,11 +678,17 @@ export function calculateTaxes(
           icmsTipo = 'INTERESTADUAL';
         }
       }
+
+      // Aplica redução gradual de transição constitucional se estiver entre 2029 e 2032
+      if (temporalRef.icms.fatorReducaoTransicao < 1.0) {
+        icmsAliquota = round2(icmsAliquota * temporalRef.icms.fatorReducaoTransicao);
+      }
+
       const baseReduzida = round2(baseCalculo * (1 - icmsReducao / 100));
       icmsValor = round2(baseReduzida * (icmsAliquota / 100));
       icmsStatus = 'CONFIGURADO';
       if (!icmsExplicacao) {
-        icmsExplicacao = `ICMS apurado com alíquota ${icmsTipo.toLowerCase()} de ${icmsAliquota}%${icmsReducao > 0 ? ` e redução de base de ${icmsReducao}%` : ''}.`;
+        icmsExplicacao = `ICMS apurado com alíquota ${icmsTipo.toLowerCase()} de ${icmsAliquota}%${temporalRef.icms.fatorReducaoTransicao < 1.0 ? ` (${Math.round(temporalRef.icms.fatorReducaoTransicao * 100)}% da alíquota nominal na transição)` : ''}${icmsReducao > 0 ? ` e redução de base de ${icmsReducao}%` : ''}.`;
       }
     }
   } else if (ufMatrixMatch) {
@@ -667,6 +699,11 @@ export function calculateTaxes(
       icmsAliquota = isImportado ? 4.0 : (ufMatrixMatch.aliquotaInterestadual ?? 12.0);
       icmsTipo = isImportado ? 'IMPORTACAO' : 'INTERESTADUAL';
     }
+
+    if (temporalRef.icms.fatorReducaoTransicao < 1.0) {
+      icmsAliquota = round2(icmsAliquota * temporalRef.icms.fatorReducaoTransicao);
+    }
+
     icmsValor = round2(baseCalculo * (icmsAliquota / 100));
     icmsStatus = 'MATRIZ OFICIAL';
     icmsExplicacao = `Alíquota oficial de ${icmsAliquota}% baseada na matriz entre ${context.originState} e ${context.destinationState}.`;
@@ -685,7 +722,7 @@ export function calculateTaxes(
   let icmsStStatus = 'NÃO APLICÁVEL';
   let icmsStExplicacao = 'Operação sem substituição tributária cadastrada.';
 
-  if (matchedRule?.tributos.icmsSt?.aplicavel) {
+  if (!temporalRef.icms.extinto && matchedRule?.tributos.icmsSt?.aplicavel) {
     const st = matchedRule.tributos.icmsSt;
     icmsStAplicavel = true;
     icmsStMva = st.mvaAjustada || st.mvaOriginal || 0;
@@ -708,7 +745,7 @@ export function calculateTaxes(
   let difalStatus = 'NÃO APLICÁVEL';
   let difalExplicacao = 'DIFAL aplicável apenas em operações interestaduais a consumidor final não contribuinte.';
 
-  if (!isOperacaoInterna && context.consumerFinal && !context.isContribuinteIcms) {
+  if (!temporalRef.icms.extinto && !isOperacaoInterna && context.consumerFinal && !context.isContribuinteIcms) {
     difalAplicavel = true;
     difalBase = baseCalculo;
     difalAliqInterna = matchedRule?.tributos.difal?.aliquotaInternaDestino || ufMatrixMatch?.aliquotaInterna || 18.0;
@@ -733,13 +770,13 @@ export function calculateTaxes(
   let fcpExplicacao = 'Sem incidência de FCP para o produto/UF.';
 
   const ruleFcp = matchedRule?.tributos.fcp;
-  if (ruleFcp?.aplicavel && (ruleFcp.aliquota || 0) > 0) {
+  if (!temporalRef.icms.extinto && ruleFcp?.aplicavel && (ruleFcp.aliquota || 0) > 0) {
     fcpAplicavel = true;
     fcpAliq = ruleFcp.aliquota || 0;
     fcpValor = round2(baseCalculo * (fcpAliq / 100));
     fcpStatus = 'CONFIGURADO';
     fcpExplicacao = `FCP de ${fcpAliq}% incidente sobre base de R$ ${baseCalculo.toFixed(2)}.`;
-  } else if (ufMatrixMatch?.fcpPadrao && ufMatrixMatch.fcpPadrao > 0 && !difalAplicavel) {
+  } else if (!temporalRef.icms.extinto && ufMatrixMatch?.fcpPadrao && ufMatrixMatch.fcpPadrao > 0 && !difalAplicavel) {
     fcpAplicavel = true;
     fcpAliq = ufMatrixMatch.fcpPadrao;
     fcpValor = round2(baseCalculo * (fcpAliq / 100));
@@ -754,7 +791,11 @@ export function calculateTaxes(
   let ipiStatus = 'NÃO INCIDENTE';
   let ipiExplicacao = 'Sem incidência de IPI ou operação não sujeita a industrialização.';
 
-  if (matchedRule?.tributos.ipi) {
+  if (temporalRef.ipi.aliquotaZeroGeral) {
+    ipiAliq = 0;
+    ipiStatus = 'ALÍQUOTA ZERO (EC 132/23)';
+    ipiExplicacao = temporalRef.ipi.descricao;
+  } else if (matchedRule?.tributos.ipi) {
     const ipiConf = matchedRule.tributos.ipi;
     if (ipiConf.isento) {
       ipiAliq = 0;
@@ -776,7 +817,11 @@ export function calculateTaxes(
   let pisStatus = 'NÃO CONFIGURADO';
   let pisExplicacao = '';
 
-  if (matchedRule?.tributos.pis) {
+  if (temporalRef.pis.extinto) {
+    pisAliq = 0;
+    pisStatus = 'EXTINTO PELA REFORMA';
+    pisExplicacao = temporalRef.pis.descricao;
+  } else if (matchedRule?.tributos.pis) {
     const pisConf = matchedRule.tributos.pis;
     if (pisConf.isento || pisConf.aliquota === 0) {
       pisAliq = 0;
@@ -814,7 +859,11 @@ export function calculateTaxes(
   let cofinsStatus = 'NÃO CONFIGURADO';
   let cofinsExplicacao = '';
 
-  if (matchedRule?.tributos.cofins) {
+  if (temporalRef.cofins.extinto) {
+    cofinsAliq = 0;
+    cofinsStatus = 'EXTINTA PELA REFORMA';
+    cofinsExplicacao = temporalRef.cofins.descricao;
+  } else if (matchedRule?.tributos.cofins) {
     const cConf = matchedRule.tributos.cofins;
     if (cConf.isento || cConf.aliquota === 0) {
       cofinsAliq = 0;
@@ -852,19 +901,28 @@ export function calculateTaxes(
   let cbsStatus = 'PROJEÇÃO';
   let cbsExplicacao = '';
 
-  if (matchedRule?.tributos.cbs) {
+  if (!temporalRef.cbs.vigente) {
+    cbsAliq = 0;
+    cbsValor = 0;
+    cbsStatus = 'NÃO APLICÁVEL';
+    cbsExplicacao = temporalRef.cbs.descricao;
+  } else if (matchedRule?.tributos.cbs) {
     const cbsConf = matchedRule.tributos.cbs;
     cbsReducao = cbsConf.reducaoBasePct || 0;
-    cbsAliq = cbsConf.aliquota ?? (cbsReducao === 100 ? 0 : 8.8);
+    if (cbsReducao === 100) {
+      cbsAliq = 0;
+    } else {
+      cbsAliq = cbsConf.aliquota ?? temporalRef.cbs.aliquota;
+    }
     const baseReduzida = round2(baseCalculo * (1 - cbsReducao / 100));
     cbsValor = round2(baseReduzida * (cbsAliq / 100));
     cbsStatus = matchedRule.fonte === 'LEGISLACAO' ? 'PREVISTO EM LEI' : 'CONFIGURADO';
-    cbsExplicacao = `CBS apurada a ${cbsAliq}%${cbsReducao > 0 ? ` com redução de ${cbsReducao}%` : ''} (${cbsConf.regime || 'Regime Padrão'}).`;
+    cbsExplicacao = `CBS apurada a ${cbsAliq}%${cbsReducao > 0 ? ` com redução de ${cbsReducao}%` : ''} (${cbsConf.regime || 'Regime Padrão'}). ${temporalRef.cbs.descricao}`;
   } else {
-    cbsAliq = 8.8;
+    cbsAliq = temporalRef.cbs.aliquota;
     cbsValor = round2(baseCalculo * (cbsAliq / 100));
-    cbsStatus = 'PROJEÇÃO PRELIMINAR';
-    cbsExplicacao = 'Projeção estimada da CBS com base na alíquota de referência federal preliminar de 8,8% (EC 132/23).';
+    cbsStatus = temporalRef.cbs.modo === 'TESTE_COMPENSAVEL' ? 'FASE DE TESTE (EC 132/23)' : 'VIGENTE';
+    cbsExplicacao = temporalRef.cbs.descricao;
   }
 
   // --- 9. IBS (Reforma Tributária - Estadual e Municipal) ---
@@ -876,23 +934,34 @@ export function calculateTaxes(
   let ibsStatus = 'PROJEÇÃO';
   let ibsExplicacao = '';
 
-  if (matchedRule?.tributos.ibs) {
+  if (!temporalRef.ibs.vigente) {
+    ibsAliqTotal = 0;
+    ibsValor = 0;
+    ibsStatus = 'NÃO APLICÁVEL';
+    ibsExplicacao = temporalRef.ibs.descricao;
+  } else if (matchedRule?.tributos.ibs) {
     const ibsConf = matchedRule.tributos.ibs;
     ibsReducao = ibsConf.reducaoBasePct || 0;
-    ibsAliqTotal = ibsConf.aliquotaTotal ?? (ibsReducao === 100 ? 0 : 17.7);
-    ibsAliqEstadual = ibsConf.aliquotaEstadual ?? round2((ibsAliqTotal || 0) * 0.85);
-    ibsAliqMunicipal = ibsConf.aliquotaMunicipal ?? round2((ibsAliqTotal || 0) * 0.15);
+    if (ibsReducao === 100) {
+      ibsAliqTotal = 0;
+      ibsAliqEstadual = 0;
+      ibsAliqMunicipal = 0;
+    } else {
+      ibsAliqTotal = ibsConf.aliquotaTotal ?? temporalRef.ibs.aliquotaTotal;
+      ibsAliqEstadual = ibsConf.aliquotaEstadual ?? temporalRef.ibs.aliquotaEstadual;
+      ibsAliqMunicipal = ibsConf.aliquotaMunicipal ?? temporalRef.ibs.aliquotaMunicipal;
+    }
     const baseReduzida = round2(baseCalculo * (1 - ibsReducao / 100));
     ibsValor = round2(baseReduzida * (ibsAliqTotal / 100));
     ibsStatus = matchedRule.fonte === 'LEGISLACAO' ? 'PREVISTO EM LEI' : 'CONFIGURADO';
-    ibsExplicacao = `IBS apurado a ${ibsAliqTotal}% (Estadual ${ibsAliqEstadual}% + Municipal ${ibsAliqMunicipal}%)${ibsReducao > 0 ? ` com redução de ${ibsReducao}%` : ''}.`;
+    ibsExplicacao = `IBS apurado a ${ibsAliqTotal}% (Estadual ${ibsAliqEstadual}% + Municipal ${ibsAliqMunicipal}%)${ibsReducao > 0 ? ` com redução de ${ibsReducao}%` : ''}. ${temporalRef.ibs.descricao}`;
   } else {
-    ibsAliqTotal = 17.7;
-    ibsAliqEstadual = 15.0;
-    ibsAliqMunicipal = 2.7;
+    ibsAliqTotal = temporalRef.ibs.aliquotaTotal;
+    ibsAliqEstadual = temporalRef.ibs.aliquotaEstadual;
+    ibsAliqMunicipal = temporalRef.ibs.aliquotaMunicipal;
     ibsValor = round2(baseCalculo * (ibsAliqTotal / 100));
-    ibsStatus = 'PROJEÇÃO PRELIMINAR';
-    ibsExplicacao = 'Projeção estimada do IBS subnacional com base na alíquota de referência preliminar de 17,7% (EC 132/23).';
+    ibsStatus = temporalRef.ibs.modo === 'TESTE_RESIDUAL' ? 'FASE DE TESTE (EC 132/23)' : 'VIGENTE';
+    ibsExplicacao = temporalRef.ibs.descricao;
   }
 
   // --- 10. IS (Imposto Seletivo) ---
@@ -900,15 +969,29 @@ export function calculateTaxes(
   let isAliq: number | null = 0;
   let isValor = 0;
   let isStatus = 'NÃO APLICÁVEL';
-  let isExplicacao = 'Produto não sujeito ao Imposto Seletivo.';
+  let isExplicacao = temporalRef.is.descricao;
 
-  if (matchedRule?.tributos.is?.aplicavel && (matchedRule.tributos.is.aliquota || 0) > 0) {
+  if (temporalRef.is.vigente && temporalRef.is.aplicavelAoNcm) {
     isAplicavel = true;
-    isAliq = matchedRule.tributos.is.aliquota || 0;
+    isAliq = matchedRule?.tributos.is?.aliquota || temporalRef.is.aliquotaSugerida;
     isValor = round2(baseCalculo * (isAliq / 100));
     isStatus = 'CONFIGURADO';
-    isExplicacao = `Imposto Seletivo incidente à alíquota de ${isAliq}% nos termos do Art. 153, VIII da CF.`;
+    isExplicacao = `Imposto Seletivo incidente à alíquota de ${isAliq}% nos termos do Art. 153, VIII da CF/88.`;
   }
+
+  // --- 11. CÁLCULO DE TRIBUTOS APROXIMADOS IBPT (Lei 12.741/2012) ---
+  const ibptMetadata = storageService.loadIbptMetadata();
+  const ibptEntries = storageService.loadIbptEntries();
+  const ibptEstimate = calculateIbptEstimate(
+    cleanNcm,
+    baseCalculo,
+    isImportado,
+    ibptMetadata,
+    ibptEntries
+  );
+
+  // --- 12. ALERTAS DE VIGÊNCIA TEMPORAL ---
+  const vigenciaAlerts = calculateVigenciaAlerts(currentDate, activeRules);
 
   const totalTributosAtuais = round2(
     icmsValor + (icmsStValor || 0) + (difalValor || 0) + (difalFcpValor || 0) + (fcpValor || 0) + (ipiValor || 0) + (pisValor || 0) + (cofinsValor || 0)
@@ -921,15 +1004,15 @@ export function calculateTaxes(
   const cargaEfetivaPct = baseCalculo > 0 ? round2((totalTributosAtuais / baseCalculo) * 100) : 0;
 
   explanationSteps.push({
-    title: 'Demonstrativo de Apuração Atual (ICMS, PIS, COFINS, IPI, DIFAL, FCP)',
-    detail: `ICMS: R$ ${icmsValor.toFixed(2)} (${icmsAliquota ?? 0}%) | PIS: R$ ${pisValor.toFixed(2)} | COFINS: R$ ${cofinsValor.toFixed(2)} | IPI: R$ ${ipiValor.toFixed(2)} | DIFAL: R$ ${difalValor.toFixed(2)} | FCP: R$ ${(fcpValor + difalFcpValor).toFixed(2)}`,
-    valueStr: `Total R$ ${totalTributosAtuais.toFixed(2)} (${cargaEfetivaPct.toFixed(2)}%)`,
+    title: `Demonstrativo de Apuração Vigente (${temporalRef.phase.anoInicio <= 2026 ? 'Sistema Atual / Teste' : 'Novo Sistema'})`,
+    detail: `ICMS: R$ ${icmsValor.toFixed(2)} (${icmsAliquota ?? 0}%) | PIS: R$ ${pisValor.toFixed(2)} | COFINS: R$ ${cofinsValor.toFixed(2)} | IPI: R$ ${ipiValor.toFixed(2)} | CBS: R$ ${cbsValor.toFixed(2)} (${cbsAliq}%) | IBS: R$ ${ibsValor.toFixed(2)} (${ibsAliqTotal}%)`,
+    valueStr: `Total R$ ${(totalTributosAtuais + (temporalRef.phase.id === 'TESTE_2026' ? (cbsValor + ibsValor) : 0)).toFixed(2)}`,
   });
 
   explanationSteps.push({
-    title: 'Projeção Comparativa da Reforma do Consumo (CBS + IBS + IS)',
-    detail: `CBS: R$ ${cbsValor.toFixed(2)} (${cbsAliq}%) | IBS: R$ ${ibsValor.toFixed(2)} (${ibsAliqTotal}%) | IS: R$ ${isValor.toFixed(2)} (${isAliq}%)`,
-    valueStr: `Total R$ ${totalTributosReforma.toFixed(2)} (${baseCalculo > 0 ? ((totalTributosReforma / baseCalculo) * 100).toFixed(2) : 0}%)`,
+    title: 'Transparência Fiscal IBPT (Lei Federal nº 12.741/2012)',
+    detail: ibptEstimate.textoLeiTransparencia,
+    valueStr: `Carga Aprox.: ${ibptEstimate.aliquotaTotal.toFixed(2)}% (R$ ${ibptEstimate.valorTotalTributosReais.toFixed(2)})`,
   });
 
   return {
@@ -945,6 +1028,26 @@ export function calculateTaxes(
     isEstimated: taxStatus === 'PROJECAO' || !matchedRule,
     warnings,
     explanationSteps,
+
+    // Enriquecimento com Vigência Temporal e IBPT
+    faseTransicao: temporalRef.phase.titulo,
+    vigenciaFase: `${temporalRef.phase.dataInicio} a ${temporalRef.phase.dataFim}`,
+    ibpt: {
+      aliquotaFederal: ibptEstimate.aliquotaFederal,
+      aliquotaEstadual: ibptEstimate.aliquotaEstadual,
+      aliquotaMunicipal: ibptEstimate.aliquotaMunicipal,
+      aliquotaTotal: ibptEstimate.aliquotaTotal,
+      valorTotal: ibptEstimate.valorTotalTributosReais,
+      textoTransparencia: ibptEstimate.textoLeiTransparencia,
+      versaoIBPT: ibptEstimate.versaoIBPT,
+    },
+    alertasVigencia: vigenciaAlerts.map((a) => ({
+      id: a.id,
+      titulo: a.titulo,
+      mensagem: a.mensagem,
+      urgencia: a.urgencia,
+      diasRestantes: a.diasRestantes,
+    })),
 
     icms: {
       aplicavel: (icmsAliquota || 0) > 0 || icmsStatus === 'ISENTO',
@@ -1036,7 +1139,7 @@ export function calculateTaxes(
     },
 
     cbs: {
-      aplicavel: true,
+      aplicavel: temporalRef.cbs.vigente,
       baseCalculo,
       aliquota: cbsAliq,
       valor: cbsValor,
@@ -1049,7 +1152,7 @@ export function calculateTaxes(
     },
 
     ibs: {
-      aplicavel: true,
+      aplicavel: temporalRef.ibs.vigente,
       baseCalculo,
       aliquota: ibsAliqTotal,
       aliquotaEstadual: ibsAliqEstadual,

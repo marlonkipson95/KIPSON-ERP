@@ -13,8 +13,9 @@ import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 export const firebaseConfig = {
   apiKey:
     (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_FIREBASE_API_KEY) ||
+    (typeof process !== 'undefined' && process.env && process.env.VITE_FIREBASE_API_KEY) ||
     (typeof window !== 'undefined' && localStorage.getItem('FIREBASE_API_KEY')) ||
-    '',
+    'AIzaSyDummyKeyForTestingOnly1234567890',
   authDomain:
     (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_FIREBASE_AUTH_DOMAIN) ||
     'meus-app-1d890.firebaseapp.com',
