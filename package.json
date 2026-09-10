@@ -1,7 +1,27 @@
 {
-  "name": "react-example",
+  "name": "kipson-erp",
+  "version": "1.0.0",
+  "description": "KIPSON ERP 1.0 — Gestão Comercial e Fiscal Inteligente, PDV e Motor da Reforma Tributária (CBS/IBS)",
+  "author": "Marlon Kipson",
+  "homepage": "https://kipson-erp.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/marlonkipson95/KIPSON-ERP.git"
+  },
+  "keywords": [
+    "erp",
+    "gestao-empresarial",
+    "pdv",
+    "nfe",
+    "reforma-tributaria",
+    "cbs",
+    "ibs",
+    "react",
+    "typescript",
+    "vite",
+    "postgresql-neon"
+  ],
   "private": true,
-  "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
