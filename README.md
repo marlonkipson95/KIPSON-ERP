@@ -282,7 +282,3 @@ O projeto já está configurado para implantação contínua na **Vercel**:
 - Sistema em Produção: [kipson-erp.vercel.app](https://kipson-erp.vercel.app)
 
 ---
-
-## 📄 Licença
-
-Este projeto está sob a licença [Apache License 2.0](LICENSE). Sinta-se livre para usar, estudar e aprimorar.
